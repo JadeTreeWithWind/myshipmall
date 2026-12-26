@@ -23,7 +23,7 @@ logs
 .env.*
 !.env.example
 .claude/
-supabase/
+supabase/backup_*
 scrap.html
 .nuxt/
 .agent/
