@@ -5,20 +5,19 @@ interface PagedListOptions<T> {
   watch?: WatchSource[];
   /** 已經有資料時（例如返回上一頁）直接使用，不重新抓 */
   initial?: { items: T[]; hasMore: boolean } | null;
-  pageSize?: number;
 }
 
 /**
  * 分頁列表：第一頁由 SSR 載入，後續頁面用 loadMore() 接上。
  * @param key useAsyncData 的 key
  * @param fetchPage 依 offset 取得一頁資料
- * @param options 重新載入的時機、初始資料與每頁筆數
+ * @param options 重新載入的時機與初始資料
  * @returns 目前列表、載入狀態，以及載入更多／重新整理的函式
  */
 export function usePagedList<T>(
   key: string,
   fetchPage: (offset: number) => Promise<T[]>,
-  { watch: sources = [], initial, pageSize = 20 }: PagedListOptions<T> = {},
+  { watch: sources = [], initial }: PagedListOptions<T> = {},
 ) {
   const { minLoadingTime } = useMinLoadingTime();
   // 瀏覽器端至少顯示 300ms 載入動畫避免閃爍；SSR 看不到動畫，不必等
@@ -56,7 +55,7 @@ export function usePagedList<T>(
   const isReloading = computed(() => status.value === "pending");
   const loading = computed(() => isReloading.value || isLoadingMore.value);
   const hasMore = computed(
-    () => !hasEnded.value && (firstPage.value?.length ?? 0) >= pageSize,
+    () => !hasEnded.value && (firstPage.value?.length ?? 0) >= PAGE_SIZE,
   );
 
   async function loadMore() {
@@ -67,7 +66,7 @@ export function usePagedList<T>(
       const page = await loadPage(items.value.length);
       if (current !== version) return;
       morePages.value = [...morePages.value, ...page];
-      hasEnded.value = page.length < pageSize;
+      hasEnded.value = page.length < PAGE_SIZE;
     } catch (err) {
       if (current !== version) return;
       console.error(`[${key}]`, err);

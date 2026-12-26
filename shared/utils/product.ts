@@ -14,7 +14,7 @@ export interface ProductCardData {
 /** products.status 的值 */
 export const PRODUCT_STATUS = { HIDDEN: 0, ACTIVE: 1 } as const;
 
-/** 商品排序方式與對應欄位（搜尋 API 與商城頁共用） */
+/** 商品排序方式與對應欄位 */
 export const PRODUCT_SORTS = {
   popular: { column: "click_count", ascending: false },
   newest: { column: "updated_at", ascending: false },
@@ -25,3 +25,6 @@ export const PRODUCT_SORTS = {
 export type ProductSort = keyof typeof PRODUCT_SORTS;
 
 export const DEFAULT_SORT: ProductSort = "popular";
+
+/** 列表每頁筆數；前端用「不滿一頁」判斷到底了，所以前後端必須一致 */
+export const PAGE_SIZE = 20;

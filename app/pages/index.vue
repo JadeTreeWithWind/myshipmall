@@ -303,14 +303,7 @@ useHead({
           v-for="(p, index) in randomProducts"
           :key="p.id"
           :is-eager="index < 4"
-          :id="p.id"
-          :name="p.name"
-          :main-image="p.main_image"
-          :min-price="p.min_price"
-          :max-price="p.max_price"
-          :shop-name="p.shop_name"
-          :shop-id="p.shop_id"
-          :click-count="p.click_count"
+          :product="p"
         />
       </div>
     </section>
@@ -345,18 +338,7 @@ useHead({
         v-else-if="hotProducts?.length"
         class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5"
       >
-        <ProductCard
-          v-for="p in hotProducts"
-          :key="p.id"
-          :id="p.id"
-          :name="p.name"
-          :main-image="p.main_image"
-          :min-price="p.min_price"
-          :max-price="p.max_price"
-          :shop-name="p.shop_name"
-          :shop-id="p.shop_id"
-          :click-count="p.click_count"
-        />
+        <ProductCard v-for="p in hotProducts" :key="p.id" :product="p" />
       </div>
 
       <!-- 無資料 -->
@@ -411,18 +393,7 @@ useHead({
         v-else-if="newProducts?.length"
         class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
       >
-        <ProductCard
-          v-for="p in newProducts"
-          :key="p.id"
-          :id="p.id"
-          :name="p.name"
-          :main-image="p.main_image"
-          :min-price="p.min_price"
-          :max-price="p.max_price"
-          :shop-name="p.shop_name"
-          :shop-id="p.shop_id"
-          :click-count="p.click_count"
-        />
+        <ProductCard v-for="p in newProducts" :key="p.id" :product="p" />
       </div>
     </section>
   </div>

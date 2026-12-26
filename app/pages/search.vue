@@ -137,14 +137,7 @@ useHead({
       <ProductCard
         v-for="(p, index) in products"
         :key="p.id"
-        :id="p.id"
-        :name="p.name"
-        :main-image="p.main_image"
-        :min-price="p.min_price"
-        :max-price="p.max_price"
-        :shop-name="p.shop_name"
-        :shop-id="p.shop_id"
-        :click-count="p.click_count"
+        :product="p"
         :is-eager="index < 5"
       />
     </div>

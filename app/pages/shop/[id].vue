@@ -6,7 +6,6 @@ const route = useRoute();
 const config = useRuntimeConfig();
 const shopId = route.params.id as string;
 const shopUrl = `${config.public.siteUrl}${route.path}`;
-const PAGE_SIZE = 20;
 
 // 響應式狀態/變數
 const { sanitize } = useSanitize();
@@ -32,22 +31,13 @@ const {
   error: productsError,
   hasMore,
   loadMore,
-} = usePagedList(
+} = usePagedList<ProductCardData>(
   `shop-products-${shopId}`,
-  async (offset) => {
-    const { column, ascending } = PRODUCT_SORTS[sort.value];
-    const { data, error } = await supabase
-      .from("products")
-      .select("id, name, main_image, min_price, max_price, click_count")
-      .eq("shop_id", shopId)
-      .eq("status", PRODUCT_STATUS.ACTIVE)
-      .order(column, { ascending })
-      .order("id") // 同值時順序固定，分頁才不會重複或漏掉
-      .range(offset, offset + PAGE_SIZE - 1);
-    if (error) throw error;
-    return data;
-  },
-  { watch: [sort], pageSize: PAGE_SIZE },
+  (offset) =>
+    $fetch<ProductCardData[]>("/api/products/search", {
+      query: { shop: shopId, sort: sort.value, offset },
+    }),
+  { watch: [sort] },
 );
 const { sentinel } = useInfiniteScroll(loadMore);
 
@@ -221,14 +211,7 @@ definePageMeta({ keepalive: { max: 5 } });
         <ProductCard
           v-for="(p, index) in products"
           :key="p.id"
-          :id="p.id"
-          :name="p.name"
-          :main-image="p.main_image"
-          :min-price="p.min_price"
-          :max-price="p.max_price"
-          :shop-name="shop?.name ?? ''"
-          :shop-id="shopId"
-          :click-count="p.click_count"
+          :product="p"
           :is-eager="index < 5"
         />
       </div>

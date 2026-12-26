@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
     "商品 ID",
   );
   const query = getQuery(event);
-  const limit = toInt(query.limit, 20, 1, 100);
+  const limit = toInt(query.limit, PAGE_SIZE, 1, 100);
   const offset = toInt(query.offset, 0, 0, 100_000);
 
   const { data, error } = await serviceClient(event)

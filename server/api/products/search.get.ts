@@ -2,6 +2,8 @@ import type { H3Event } from "h3";
 
 interface SearchParams {
   keyword: string;
+  /** 只列這家商城的商品 */
+  shopId?: string;
   sort: ProductSort;
   offset: number;
   limit: number;
@@ -19,6 +21,8 @@ const searchProducts = defineCachedFunction(
       .order(column, { ascending })
       .order("id") // 同值時順序固定，分頁才不會重複或漏掉
       .range(params.offset, params.offset + params.limit - 1);
+
+    if (params.shopId) query = query.eq("shop_id", params.shopId);
 
     if (params.keyword) {
       // PostgREST 的 or() 不能跨表，先找出名稱符合的商城
@@ -47,9 +51,9 @@ const searchProducts = defineCachedFunction(
     maxAge: 120,
     swr: false,
     getKey: (_event, params) => `${params.sort}:${params.limit}`,
-    // 只快取預設列表第一頁，避免 key 無限增加
+    // 只快取全站列表第一頁：key 不含關鍵字和商城，其他情況快取會拿到別人的結果
     shouldBypassCache: (_event, params) =>
-      !!params.keyword || params.offset > 0,
+      !!params.keyword || !!params.shopId || params.offset > 0,
   },
 );
 
@@ -63,18 +67,19 @@ export default defineEventHandler(async (event) => {
       .trim()
       .slice(0, 50)
       .replace(/[%*,()"\\]/g, "_"),
+    shopId: query.shop ? requireUuid(query.shop, "商城 ID") : undefined,
     sort: Object.hasOwn(PRODUCT_SORTS, sort)
       ? (sort as ProductSort)
       : DEFAULT_SORT,
     offset: toInt(query.offset, 0, 0, 100_000),
-    limit: toInt(query.limit, 20, 1, 100),
+    limit: toInt(query.limit, PAGE_SIZE, 1, 100),
   };
 
   const products = await searchProducts(event, params);
   setHeader(
     event,
     "Cache-Control",
-    `public, max-age=${params.keyword ? 30 : 120}, stale-while-revalidate=60`,
+    `public, max-age=${params.keyword || params.shopId ? 30 : 120}, stale-while-revalidate=60`,
   );
   return products;
 });
