@@ -145,9 +145,10 @@ export default defineNuxtConfig({
         },
       ],
     },
-    workbox: {
-      navigateFallback: "/",
-      navigateFallbackAllowlist: [/^\/$/],
+    generateSW: {
+      // SSR 沒有預先產生的 "/" 可快取，設 fallback 會讓 sw.js 啟動就失敗
+      navigateFallback: undefined,
+      cleanupOutdatedCaches: true,
       runtimeCaching: [
         {
           urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
@@ -172,6 +173,11 @@ export default defineNuxtConfig({
       type: "module",
       suppressWarnings: true,
     },
+  },
+  icon: {
+    // 把用到的圖示打包進網站，不在執行時去外部抓（Cloudflare 上逾時會 500）
+    // 預設不掃 .ts，但 constants/text.ts 裡有圖示名
+    clientBundle: { scan: { globInclude: ["app/**/*.{vue,ts}"] } },
   },
   image: {
     domains: ["myship.7-11.com.tw"],
