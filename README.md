@@ -126,7 +126,7 @@
 | `POST /api/scrape`         | 抓取賣場，存入 KV，不寫入 DB   | Turnstile + KV Rate Limit（每 IP 每小時 10 次） |
 | `POST /api/confirm-import` | 從 KV 讀取快取後原子性寫入 DB  | Turnstile + KV Rate Limit（每 IP 每小時 5 次）  |
 | `POST /api/record-click`   | 記錄購買點擊，`click_count` +1 | IP Rate Limit（同商品每小時 3 次）              |
-| `GET /api/products/search` | 搜尋與列表                     | 快取                                            |
+| `GET /api/products/search` | 搜尋、全站與商城的商品列表     | 快取                                            |
 | `GET /api/products/random` | 隨機推薦                       | 快取                                            |
 | `GET /api/stats`           | 商品與賣場數量                 | 快取                                            |
 | `GET /api/reviews/:id`     | 商品評論列表                   | —                                               |
@@ -144,9 +144,10 @@
 pnpm install
 cp .env.example .env   # 填入金鑰
 pnpm dev
+pnpm test               # 需要 Node 24 以上；資料庫用 PGlite 在本機模擬
 ```
 
-- **資料庫**：在 Supabase SQL Editor 依序執行 `supabase/01` 到 `06`（此資料夾不在版控內）
+- **資料庫**：在 Supabase SQL Editor 依序執行 `supabase/01` 到 `06`（可重複執行 02、04、05、06）
 - **KV**：`wrangler.toml` 綁定 `SCRAPE_CACHE`、`RATE_LIMIT`
 - **部署**：`pnpm build` 後 `npx wrangler pages deploy dist`，環境變數設在 Cloudflare Pages
 - **安全標頭**：`nuxt.config.ts` 的 `routeRules`；CSP 在 `server/plugins/security.ts`，要加外部服務（script、iframe、API）時記得放行
