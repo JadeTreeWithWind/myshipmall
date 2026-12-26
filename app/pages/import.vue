@@ -60,7 +60,8 @@ function getTurnstileToken(): Promise<string> {
 
     const id = window.turnstile.render(turnstileContainer.value!, {
       sitekey: config.public.turnstileSiteKey,
-      size: "invisible",
+      execution: "execute",
+      appearance: "interaction-only",
       callback: (token: string) => {
         if (turnstileWidgetId.value !== id) return;
         resolve(token);
@@ -94,6 +95,7 @@ function validateUrl(): boolean {
 }
 
 async function handleScrape() {
+  if (loading.value || !agreedToTerms.value) return;
   if (!validateUrl()) return;
   loading.value = true;
   errorMsg.value = "";
@@ -119,6 +121,7 @@ async function handleScrape() {
 }
 
 async function handleConfirmImport() {
+  if (loading.value) return;
   loading.value = true;
   errorMsg.value = "";
 
@@ -175,8 +178,15 @@ onMounted(() => {
     document.head.appendChild(s);
   }
 });
+
+onBeforeUnmount(() => {
+  if (turnstileWidgetId.value) {
+    window.turnstile?.remove(turnstileWidgetId.value);
+  }
+});
+
 useHead({
-  title: "匯入賣場 — 賣貨便商城",
+  title: "匯入賣場",
   meta: [
     {
       name: "description",
@@ -189,11 +199,11 @@ useHead({
       content:
         "輸入您的賣貨便賣場網址，將賣場商品一鍵匯入 賣貨便商城，建立您的專屬商城頁面。",
     },
-    { property: "og:image", content: `${config.public.siteUrl}/og-import.png` },
+    { property: "og:image", content: `${config.public.siteUrl}/og-image.png` },
     { name: "twitter:card", content: "summary_large_image" },
     {
       name: "twitter:image",
-      content: `${config.public.siteUrl}/og-import.png`,
+      content: `${config.public.siteUrl}/og-image.png`,
     },
     { property: "og:type", content: "website" },
   ],
@@ -202,8 +212,8 @@ useHead({
 
 <template>
   <div class="bg-base-200/50 min-h-screen px-4 py-12">
-    <!-- Turnstile invisible container -->
-    <div ref="turnstileContainer" class="hidden" />
+    <!-- Turnstile：平常看不到，需要使用者操作時才會出現 -->
+    <div ref="turnstileContainer" class="flex justify-center" />
 
     <div class="mx-auto max-w-4xl">
       <!-- 頁面標題 -->
@@ -241,11 +251,14 @@ useHead({
       >
         <div class="flex flex-col gap-4">
           <div>
-            <label class="text-base-content mb-1.5 block text-sm font-medium"
+            <label
+              for="shop-url"
+              class="text-base-content mb-1.5 block text-sm font-medium"
               >賣場網址</label
             >
             <input
-              v-model="url"
+              id="shop-url"
+              v-model.trim="url"
               type="url"
               placeholder="https://myship.7-11.com.tw/general/detail/GM..."
               class="input input-bordered bg-base-100 focus:border-primary/60 w-full"
@@ -355,14 +368,14 @@ useHead({
                   <span>{{ product.specs.length }} 種規格</span>
                   <span v-if="product.specs.length > 0">
                     · NT$&nbsp;{{
-                      Math.min(
-                        ...product.specs.map((s: any) => s.price),
-                      ).toLocaleString()
+                      formatPrice(
+                        Math.min(...product.specs.map((s) => s.price)),
+                      )
                     }}<template v-if="product.specs.length > 1"
                       >–{{
-                        Math.max(
-                          ...product.specs.map((s: any) => s.price),
-                        ).toLocaleString()
+                        formatPrice(
+                          Math.max(...product.specs.map((s) => s.price)),
+                        )
                       }}</template
                     >
                   </span>

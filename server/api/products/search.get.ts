@@ -1,99 +1,85 @@
-import { createClient } from "@supabase/supabase-js";
+import type { H3Event } from "h3";
 
-const PAGE_SIZE = 20;
+interface SearchParams {
+  keyword: string;
+  /** 只列這家商城的商品 */
+  shopId?: string;
+  sort: ProductSort;
+  offset: number;
+  limit: number;
+}
+
+const searchProducts = defineCachedFunction(
+  async (event: H3Event, params: SearchParams) => {
+    const supabase = serviceClient(event);
+    const { column, ascending } = PRODUCT_SORTS[params.sort];
+
+    let query = supabase
+      .from("products")
+      .select(PRODUCT_CARD_COLUMNS)
+      .eq("status", PRODUCT_STATUS.ACTIVE)
+      .order(column, { ascending })
+      .order("id") // 同值時順序固定，分頁才不會重複或漏掉
+      .range(params.offset, params.offset + params.limit - 1);
+
+    if (params.shopId) query = query.eq("shop_id", params.shopId);
+
+    if (params.keyword) {
+      // PostgREST 的 or() 不能跨表，先找出名稱符合的商城
+      // ponytail: 最多比對 100 家，避免網址過長；商城很多時改用 DB function join
+      const { data: shops, error } = await supabase
+        .from("shops")
+        .select("id")
+        .ilike("name", `%${params.keyword}%`)
+        .order("id")
+        .limit(100);
+      if (error) throw dbError(error);
+
+      query = shops.length
+        ? query.or(
+            `name.ilike."%${params.keyword}%",shop_id.in.(${shops.map((s) => s.id).join(",")})`,
+          )
+        : query.ilike("name", `%${params.keyword}%`);
+    }
+
+    const { data, error } = await query;
+    if (error) throw dbError(error);
+    return data.map(toProductCard);
+  },
+  {
+    name: "product-list",
+    maxAge: 120,
+    swr: false,
+    getKey: (_event, params) => `${params.sort}:${params.limit}`,
+    // 只快取全站列表第一頁：key 不含關鍵字和商城，其他情況快取會拿到別人的結果
+    shouldBypassCache: (_event, params) =>
+      !!params.keyword || !!params.shopId || params.offset > 0,
+  },
+);
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
-  const config = useRuntimeConfig();
+  const sort = String(query.sort);
 
-  const supabase = createClient(
-    config.public.supabaseUrl,
-    config.supabaseSecretKey,
-  );
+  const params: SearchParams = {
+    // 會影響 PostgREST 語法的字元換成 _（比對任一字元），原文仍找得到
+    keyword: String(query.q ?? "")
+      .trim()
+      .slice(0, 50)
+      .replace(/[%*,()"\\]/g, "_"),
+    shopId: query.shop ? requireUuid(query.shop, "商城 ID") : undefined,
+    sort: Object.hasOwn(PRODUCT_SORTS, sort)
+      ? (sort as ProductSort)
+      : DEFAULT_SORT,
+    offset: toInt(query.offset, 0, 0, 100_000),
+    limit: toInt(query.limit, PAGE_SIZE, 1, 100),
+  };
 
-  const keyword = (query.q as string) || "";
-  const sort = (query.sort as string) || "popular";
-  const minPrice = query.min_price ? Number(query.min_price) : null;
-  const maxPrice = query.max_price ? Number(query.max_price) : null;
-  const offset = query.offset ? Number(query.offset) : 0;
-  const limit = query.limit ? Math.min(Number(query.limit), 200) : PAGE_SIZE;
-
-  // 先 SELECT products join shops
-  let q = supabase
-    .from("products")
-    .select(
-      "id, name, main_image, min_price, max_price, click_count, updated_at, shops!inner(id, name)",
-    )
-    .eq("status", 1)
-    .range(offset, offset + limit - 1);
-
-  // 關鍵字搜尋：商品名稱 ILIKE（Trigram 索引介入）
-  // PostgREST 不支援 or() 跨 embedded table，shop name 搜尋另外處理
-  if (keyword) {
-    // 找出名稱符合 keyword 的 shop IDs
-    const { data: matchedShops } = await supabase
-      .from("shops")
-      .select("id")
-      .ilike("name", `%${keyword}%`);
-
-    const shopIds = (matchedShops ?? []).map((s: any) => s.id);
-
-    if (shopIds.length > 0) {
-      // 商品名稱 OR 商城名稱都符合
-      // 注意：keyword 直接嵌入 or() 字串有特殊字符風險，
-      // 改用 .or() 搭配 .ilike() 建構，並以 encodeURIComponent 保護 keyword
-      // PostgREST 的 ilike filter 值需使用 % 作萬用字元，逗號、括號需跳脫
-      const escapedKeyword = keyword.replace(/[(),%]/g, (c) => `\\${c}`);
-      q = q.or(
-        `name.ilike.%${escapedKeyword}%,shop_id.in.(${shopIds.join(",")})`,
-      );
-    } else {
-      q = q.ilike("name", `%${keyword}%`);
-    }
-  }
-
-  // 價格篩選（區間重疊）
-  if (minPrice != null) q = q.gte("max_price", minPrice);
-  if (maxPrice != null) q = q.lte("min_price", maxPrice);
-
-  // 排序
-  switch (sort) {
-    case "price_asc":
-      q = q.order("min_price", { ascending: true });
-      break;
-    case "price_desc":
-      q = q.order("max_price", { ascending: false });
-      break;
-    case "newest":
-      q = q.order("updated_at", { ascending: false });
-      break;
-    default: // popular
-      q = q.order("click_count", { ascending: false });
-  }
-
-  const { data, error } = await q;
-
-  if (error) {
-    throw createError({ statusCode: 500, message: error.message });
-  }
-
-  // 搜尋結果短暫快取（無 keyword 的熱門頁可多快取一點）
-  const maxAge = keyword ? 30 : 120;
+  const products = await searchProducts(event, params);
   setHeader(
     event,
     "Cache-Control",
-    `public, max-age=${maxAge}, stale-while-revalidate=60`,
+    `public, max-age=${params.keyword || params.shopId ? 30 : 120}, stale-while-revalidate=60`,
   );
-
-  return (data ?? []).map((p: any) => ({
-    id: p.id,
-    name: p.name,
-    main_image: p.main_image,
-    min_price: p.min_price,
-    max_price: p.max_price,
-    click_count: p.click_count,
-    updated_at: p.updated_at,
-    shop_name: p.shops?.name ?? "",
-    shop_id: p.shops?.id ?? "",
-  }));
+  return products;
 });

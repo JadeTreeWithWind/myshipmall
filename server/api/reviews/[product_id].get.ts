@@ -1,24 +1,20 @@
-import { createClient } from '@supabase/supabase-js'
-
 export default defineEventHandler(async (event) => {
-  const product_id = getRouterParam(event, 'product_id')
-  if (!product_id) throw createError({ statusCode: 400, message: 'product_id 必填' })
+  const product_id = requireUuid(
+    getRouterParam(event, "product_id"),
+    "商品 ID",
+  );
+  const query = getQuery(event);
+  const limit = toInt(query.limit, PAGE_SIZE, 1, 100);
+  const offset = toInt(query.offset, 0, 0, 100_000);
 
-  const query = getQuery(event)
-  const limit = Math.min(Number(query.limit) || 20, 100)
-  const offset = Number(query.offset) || 0
+  const { data, error } = await serviceClient(event)
+    .from("reviews")
+    .select("id, rating, content, created_at, user_name, user_avatar")
+    .eq("product_id", product_id)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(offset, offset + limit - 1);
+  if (error) throw dbError(error);
 
-  const config = useRuntimeConfig(event)
-  const supabase = createClient(config.public.supabaseUrl, config.supabaseSecretKey)
-
-  const { data, error } = await supabase
-    .from('reviews')
-    .select('id, rating, content, created_at, user_name, user_avatar')
-    .eq('product_id', product_id)
-    .order('created_at', { ascending: false })
-    .range(offset, offset + limit - 1)
-
-  if (error) throw createError({ statusCode: 500, message: error.message })
-
-  return data
-})
+  return data;
+});

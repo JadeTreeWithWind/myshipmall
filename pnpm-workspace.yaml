@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+# 間接套件的安全性修補；上游更新後可移除（用 pnpm audit 確認）
+overrides:
+  minimatch: ^11.0.8
+  tar: ^8.0.2

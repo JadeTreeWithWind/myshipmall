@@ -1,4 +1,12 @@
 <script setup lang="ts">
+// 類型定義
+interface ShopRef {
+  id: string;
+  name: string;
+  shop_url: string;
+  updated_at: string;
+}
+
 // 常量宣告
 const route = useRoute();
 const productId = route.params.id as string;
@@ -13,72 +21,33 @@ const {
   data: product,
   error: productError,
   pending,
-} = useAsyncData(`product-${productId}`, async () => {
-  const { data, error } = await supabase
+} = useRecord(`product-${productId}`, () =>
+  supabase
     .from("products")
     .select(
       `
-      id, name, description, main_image, min_price, max_price, click_count, updated_at, status,
-      shops!inner(id, name, shop_url),
+      id, name, description, main_image, min_price, max_price, click_count,
+      shops!inner(id, name, shop_url, updated_at),
       product_specs(id, name, price, sale_price, image, stock),
       product_images(id, url, ordering)
     `,
     )
     .eq("id", productId)
-    .single();
-  if (error) throw error;
-  return data;
-});
+    .eq("status", PRODUCT_STATUS.ACTIVE)
+    .maybeSingle(),
+);
 
 const activeImageIdx = ref(0);
 const reviewListRef = ref<{ refresh: () => Promise<void> } | null>(null);
 const thumbsRef = ref<HTMLElement | null>(null);
 const specsExpanded = ref(false);
-
-watch(activeImageIdx, (idx) => {
-  const btn = thumbsRef.value?.children[idx] as HTMLElement | undefined;
-  btn?.scrollIntoView({
-    behavior: "smooth",
-    block: "nearest",
-    inline: "center",
-  });
-});
-
-function scrollThumbs(dir: "left" | "right") {
-  thumbsRef.value?.scrollBy({
-    left: dir === "left" ? -300 : 300,
-    behavior: "smooth",
-  });
-}
-
-/**
- * 切換商品主圖
- * @param {'prev' | 'next'} dir - 切換方向：prev 上一張，next 下一張
- */
-function navigate(dir: "prev" | "next") {
-  const len = images.value.length;
-  activeImageIdx.value =
-    dir === "next"
-      ? (activeImageIdx.value + 1) % len
-      : (activeImageIdx.value - 1 + len) % len;
-}
-
-// Swipe
 const touchStartX = ref(0);
-function onTouchStart(e: TouchEvent) {
-  touchStartX.value = e.touches[0]!.clientX;
-}
-function onTouchEnd(e: TouchEvent) {
-  const diff = touchStartX.value - e.changedTouches[0]!.clientX;
-  if (Math.abs(diff) < 40) return;
-  // diff > 0：手指往左滑 → 看下一張；diff < 0：手指往右滑 → 看上一張
-  navigate(diff > 0 ? "next" : "prev");
-}
+const { contactOpen, contactForm } = useContact();
 
 // 計算屬性
 const productDesc = computed(() => {
-  const raw = product.value?.description ?? product.value?.name ?? "";
-  return raw.replace(/<[^>]+>/g, "").slice(0, 150);
+  const raw = product.value?.description || product.value?.name || "";
+  return stripHtml(raw).slice(0, 150);
 });
 
 const images = computed(() => {
@@ -100,29 +69,44 @@ const specs = computed(() =>
   [...(product.value?.product_specs ?? [])].sort((a, b) => a.price - b.price),
 );
 
-interface ShopRef {
-  id: string;
-  name: string;
-  shop_url: string;
-}
 const shop = computed(
   () => (product.value?.shops as unknown as ShopRef) ?? null,
 );
 
-const updatedAt = computed(() => {
-  const d = product.value?.updated_at;
-  if (!d) return "";
-  return new Date(d).toLocaleDateString("zh-TW", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-});
-
 const buyUrl = computed(() => safeMyshipUrl(shop.value?.shop_url));
 
 // 核心邏輯與函數
-async function handleBuy() {
+function scrollThumbs(dir: "left" | "right") {
+  thumbsRef.value?.scrollBy({
+    left: dir === "left" ? -300 : 300,
+    behavior: "smooth",
+  });
+}
+
+/**
+ * 切換商品主圖
+ * @param {'prev' | 'next'} dir - 切換方向：prev 上一張，next 下一張
+ */
+function navigate(dir: "prev" | "next") {
+  const len = images.value.length;
+  activeImageIdx.value =
+    dir === "next"
+      ? (activeImageIdx.value + 1) % len
+      : (activeImageIdx.value - 1 + len) % len;
+}
+
+// Swipe
+function onTouchStart(e: TouchEvent) {
+  touchStartX.value = e.touches[0]!.clientX;
+}
+function onTouchEnd(e: TouchEvent) {
+  const diff = touchStartX.value - e.changedTouches[0]!.clientX;
+  if (Math.abs(diff) < 40) return;
+  // diff > 0：手指往左滑 → 看下一張；diff < 0：手指往右滑 → 看上一張
+  navigate(diff > 0 ? "next" : "prev");
+}
+
+function handleBuy() {
   if (!buyUrl.value) return;
 
   $fetch("/api/record-click", {
@@ -133,33 +117,33 @@ async function handleBuy() {
   window.open(buyUrl.value, "_blank", "noopener,noreferrer");
 }
 
-// 偵聽器（無）
-const contactOpen = useState("contactOpen", () => false);
-const contactForm = useState("contactForm", () => ({
-  name: "",
-  email: "",
-  subject: "",
-  message: "",
-}));
-
 function openReport() {
   contactForm.value.subject = "濫用檢舉";
   contactForm.value.message = `【商品檢舉】\n商品名稱：${product.value?.name ?? ""}\n商品 ID：${productId}\n\n問題描述：\n`;
   contactOpen.value = true;
 }
 
-// 8. 生命週期鉤子
+// 偵聽器
+watch(activeImageIdx, (idx) => {
+  const btn = thumbsRef.value?.children[idx] as HTMLElement | undefined;
+  btn?.scrollIntoView({
+    behavior: "smooth",
+    block: "nearest",
+    inline: "center",
+  });
+});
+
 useHead({
-  title: () => product.value?.name ?? "商品載入中",
+  title: () => product.value?.name ?? "商品",
   meta: [
-    { name: "description", content: () => productDesc.value + "| 賣貨便商城" },
+    { name: "description", content: () => `${productDesc.value} | 賣貨便商城` },
     {
       property: "og:title",
-      content: () => (product.value?.name ?? "") + "| 賣貨便商城",
+      content: () => `${product.value?.name ?? ""} | 賣貨便商城`,
     },
     {
       property: "og:description",
-      content: () => productDesc.value + "| 賣貨便商城",
+      content: () => `${productDesc.value} | 賣貨便商城`,
     },
     { property: "og:image", content: () => product.value?.main_image ?? "" },
     { property: "og:type", content: "product" },
@@ -205,21 +189,7 @@ useHead({
         name="heroicons:face-frown"
         class="text-base-content/30 h-16 w-16"
       />
-      <p class="text-base-content/60">找不到此商品</p>
-      <NuxtLink to="/" class="btn btn-primary btn-sm">回首頁</NuxtLink>
-    </div>
-
-    <!-- 已下架 -->
-    <div
-      v-else-if="!pending && product?.status === 0"
-      class="flex flex-col items-center gap-4 py-32 text-center"
-    >
-      <Icon
-        name="heroicons:archive-box-x-mark"
-        class="text-base-content/30 h-16 w-16"
-      />
-      <p class="text-base-content font-medium">此商品已下架</p>
-      <p class="text-base-content/60 text-sm">賣家已將此商品從賣貨便移除</p>
+      <p class="text-base-content/60">找不到此商品，可能已經下架</p>
       <NuxtLink to="/" class="btn btn-primary btn-sm">回首頁</NuxtLink>
     </div>
 
@@ -405,11 +375,11 @@ useHead({
             class="text-primary text-xl font-bold tracking-tight sm:text-3xl"
           >
             <template v-if="product?.min_price === product?.max_price">
-              NT$&nbsp;{{ product?.min_price?.toLocaleString() }}
+              NT$&nbsp;{{ formatPrice(product?.min_price) }}
             </template>
             <template v-else>
-              NT$&nbsp;{{ product?.min_price?.toLocaleString() }}&nbsp;–&nbsp;{{
-                product?.max_price?.toLocaleString()
+              NT$&nbsp;{{ formatPrice(product?.min_price) }}&nbsp;–&nbsp;{{
+                formatPrice(product?.max_price)
               }}
             </template>
           </div>
@@ -431,9 +401,7 @@ useHead({
           </div>
 
           <!-- 資料更新時間 -->
-          <p class="text-base-content/90 text-sm">
-            資料最後更新：{{ updatedAt }} | 資料來源：賣貨便
-          </p>
+          <DataAge :updated-at="shop?.updated_at" />
 
           <!-- ── 規格列表 ── -->
           <div v-if="specs.length" class="border-base-300/70 rounded-xl border">
@@ -462,15 +430,15 @@ useHead({
                     <td class="min-w-30 text-sm">
                       <template v-if="spec.sale_price > 0">
                         <span class="text-error font-semibold"
-                          >NT$&nbsp;{{ spec.sale_price.toLocaleString() }}</span
+                          >NT$&nbsp;{{ formatPrice(spec.sale_price) }}</span
                         >
                         <span
                           class="text-base-content/80 ml-1.5 text-sm line-through"
-                          >{{ spec.price.toLocaleString() }}</span
+                          >{{ formatPrice(spec.price) }}</span
                         >
                       </template>
                       <template v-else>
-                        NT$&nbsp;{{ spec.price.toLocaleString() }}
+                        NT$&nbsp;{{ formatPrice(spec.price) }}
                       </template>
                     </td>
                   </tr>
@@ -496,6 +464,7 @@ useHead({
           <!-- ── 購買按鈕 ── -->
           <button
             class="btn btn-primary btn-lg mt-1 w-full cursor-pointer gap-2 rounded-xl text-base"
+            :disabled="!buyUrl"
             @click="handleBuy"
           >
             <Icon name="heroicons:shopping-cart" class="h-5 w-5" />
@@ -547,10 +516,6 @@ useHead({
 
       <!-- ── 評論區 ── -->
       <div class="mt-14">
-        <div class="mb-6 flex items-center gap-3">
-          <div class="bg-primary h-5 w-1 rounded-full" />
-          <h2 class="text-lg font-semibold">評論</h2>
-        </div>
         <ReviewForm
           :product-id="productId"
           class="mb-8"

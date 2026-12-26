@@ -1,4 +1,7 @@
-export function useInfiniteScroll(callback: () => void, options?: IntersectionObserverInit) {
+export function useInfiniteScroll(
+  callback: () => void,
+  options?: IntersectionObserverInit,
+) {
   const sentinel = ref<HTMLElement | null>(null);
   let observer: IntersectionObserver | null = null;
 
@@ -9,7 +12,7 @@ export function useInfiniteScroll(callback: () => void, options?: IntersectionOb
 
     observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) callback();
+        if (entries[0]?.isIntersecting) callback();
       },
       { rootMargin: "300px", ...options },
     );

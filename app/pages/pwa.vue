@@ -10,15 +10,13 @@ const config = useRuntimeConfig();
 const DESC = PWA_DESC;
 
 // State
-const { showInstallBanner, install, dismiss } = usePwaInstall();
+const { deferredPrompt, install, dismiss } = usePwaInstall();
 const isInstalled = ref(false);
 const isInstalling = ref(false);
 const activeTab = ref<"ios" | "android">("android");
 
 // Computed
-const canInstall = computed(
-  () => showInstallBanner.value && !isInstalled.value,
-);
+const canInstall = computed(() => !!deferredPrompt.value && !isInstalled.value);
 
 // Functions
 function detectPlatform(): "ios" | "android" {

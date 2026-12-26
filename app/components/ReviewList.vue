@@ -9,80 +9,25 @@ interface Review {
 }
 
 const props = defineProps<{ productId: string }>();
-const { minLoadingTime } = useMinLoadingTime();
 
-const PAGE_SIZE = 20;
-
-const reviews = ref<Review[]>([]);
-const initialPending = ref(false);
-const loadingMore = ref(false);
-const hasMore = ref(true);
-const totalFetched = ref(0);
-
-async function fetchPage(offset: number, append = true) {
-  if (append) loadingMore.value = true;
-  else initialPending.value = true;
-  try {
-    const data = await minLoadingTime(
-      $fetch<Review[]>(`/api/reviews/${props.productId}`, {
-        query: { limit: PAGE_SIZE, offset },
-      }),
-    );
-    if (append) {
-      reviews.value.push(...data);
-    } else {
-      reviews.value = data;
-    }
-    totalFetched.value = offset + data.length;
-    hasMore.value = data.length === PAGE_SIZE;
-  } finally {
-    if (append) loadingMore.value = false;
-    else initialPending.value = false;
-  }
-}
-
-// SSR 初始載入第一頁
-await fetchPage(0, false);
-
-const refresh = async () => {
-  totalFetched.value = 0;
-  hasMore.value = true;
-  await fetchPage(0, false);
-};
-
-watch(
-  () => props.productId,
-  () => refresh(),
+const {
+  items: reviews,
+  loading,
+  error,
+  hasMore,
+  loadMore,
+  refresh,
+} = usePagedList<Review>(`reviews-${props.productId}`, (offset) =>
+  $fetch<Review[]>(`/api/reviews/${props.productId}`, { query: { offset } }),
 );
-
-// IntersectionObserver 監控底部哨兵
-const sentinel = ref<HTMLElement | null>(null);
-
-onMounted(() => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (entries[0]?.isIntersecting && hasMore.value && !loadingMore.value) {
-        fetchPage(totalFetched.value);
-      }
-    },
-    { threshold: 0.1 },
-  );
-  watch(sentinel, (el) => { if (el) observer.observe(el); }, { immediate: true });
-  onUnmounted(() => observer.disconnect());
-});
+const { sentinel } = useInfiniteScroll(loadMore);
 
 const avgRating = computed(() => {
   if (!reviews.value.length) return 0;
-  return reviews.value.reduce((sum, r) => sum + r.rating, 0) / reviews.value.length;
+  return (
+    reviews.value.reduce((sum, r) => sum + r.rating, 0) / reviews.value.length
+  );
 });
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("zh-TW", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
 
 // 供父元件呼叫，新增/編輯評論後重新載入
 defineExpose({ refresh });
@@ -102,7 +47,7 @@ defineExpose({ refresh });
           <span class="font-bold">{{ avgRating.toFixed(1) }}</span>
         </div>
         <span class="text-base-content/80 text-sm"
-          >（{{ reviews.length }} 則）</span
+          >（{{ reviews.length }}{{ hasMore ? "+" : "" }} 則）</span
         >
       </template>
     </div>
@@ -118,9 +63,13 @@ defineExpose({ refresh });
     </div>
 
     <!-- 初始載入中 -->
-    <div v-if="initialPending" class="flex justify-center py-8">
+    <div v-if="loading && !reviews.length" class="flex justify-center py-8">
       <span class="loading loading-spinner loading-md" />
     </div>
+
+    <p v-else-if="error" class="py-8 text-center text-sm">
+      評論載入失敗，請稍後再試
+    </p>
 
     <!-- 空狀態 -->
     <div
@@ -185,8 +134,8 @@ defineExpose({ refresh });
     </div>
 
     <!-- Infinite scroll 哨兵 -->
-    <div ref="sentinel" class="flex justify-center py-4">
-      <span v-if="hasMore" class="loading loading-spinner loading-sm" />
+    <div v-if="hasMore" ref="sentinel" class="flex justify-center py-4">
+      <span class="loading loading-spinner loading-sm" />
     </div>
   </div>
 </template>

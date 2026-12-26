@@ -1,53 +1,27 @@
-import { verifyTurnstile } from "../utils/verifyTurnstile";
-import { checkRateLimit } from "../utils/checkRateLimit";
-import {
-  scrapeMyship,
-  validateMyshipUrl,
-  hashUrl,
-} from "../utils/scrapeMyship";
+const FAILURE_MESSAGES = {
+  closed: "這個賣場已關閉或不存在",
+  empty: "這個賣場目前沒有商品",
+  unreadable: "無法解析賣場商品資料，請確認網址正確，或聯絡管理員回報問題",
+};
 
 export default defineEventHandler(async (event) => {
-  const { cloudflare } = event.context;
-
-  if (!cloudflare?.env?.SCRAPE_CACHE || !cloudflare?.env?.RATE_LIMIT) {
+  const { shopId, scrapeCache, cacheKey } = await guardImport(
+    event,
+    "scrape",
+    10,
+  );
+  const result = await scrapeMyship(shopId);
+  if (result.status !== "ok") {
     throw createError({
-      statusCode: 500,
-      message: "KV binding 未設定，請確認 Cloudflare 部署設定",
+      statusCode: 422,
+      message: FAILURE_MESSAGES[result.status],
     });
   }
 
-  const scrapeCache = cloudflare.env.SCRAPE_CACHE as KVNamespace;
-  const rateLimit = cloudflare.env.RATE_LIMIT as KVNamespace;
-
-  const body = await readBody(event);
-  const { url, turnstile_token } = body ?? {};
-
-  if (!url || !turnstile_token) {
-    throw createError({
-      statusCode: 400,
-      message: "缺少必要欄位：url 或 turnstile_token",
-    });
-  }
-
-  // 1. 驗證 Turnstile
-  const ip = getRequestIP(event, { xForwardedFor: true }) ?? "unknown";
-  await verifyTurnstile(turnstile_token, ip);
-
-  // 2. Rate Limit（每 IP 每小時 10 次）
-  await checkRateLimit(rateLimit, ip, "scrape", 10);
-
-  // 3. 驗證網址格式
-  validateMyshipUrl(url);
-
-  // 4. 抓取並解析
-  const shopData = await scrapeMyship(url);
-
-  // 5. 存入 KV（TTL 10 分鐘）
-  const cacheKey = `scrape:${await hashUrl(url)}`;
-  await scrapeCache.put(cacheKey, JSON.stringify(shopData), {
+  // 存 10 分鐘，等使用者確認匯入
+  await scrapeCache.put(cacheKey, JSON.stringify(result.shop), {
     expirationTtl: 600,
   });
 
-  // 6. 回傳預覽資料
-  return shopData;
+  return result.shop;
 });

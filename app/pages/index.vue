@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // 外部引用
-import type { ProductSearchResult } from "~/composables/useProductSearch";
 import { HOME_DESC, HOME_SUGGESTED_SEARCHES } from "~/constants/text";
 
 // 常量宣告
@@ -13,24 +12,25 @@ const {
   data: randomProducts,
   pending: randomPending,
   refresh: _refreshRandom,
-} = useFetch<ProductSearchResult[]>("/api/products/random", {
+} = useFetch<ProductCardData[]>("/api/products/random", {
   query: { count: 10 },
 });
 
 const isCoolingDown = ref(false);
 
-const { data: hotProducts, pending } = useFetch<ProductSearchResult[]>(
+const { data: hotProducts, pending } = useFetch<ProductCardData[]>(
   "/api/products/search",
   {
     query: { sort: "popular", offset: 0, limit: 20 },
   },
 );
 
-const { data: newProducts, pending: newPending } = useFetch<
-  ProductSearchResult[]
->("/api/products/search", {
-  query: { sort: "newest", offset: 0, limit: 20 },
-});
+const { data: newProducts, pending: newPending } = useFetch<ProductCardData[]>(
+  "/api/products/search",
+  {
+    query: { sort: "newest", offset: 0, limit: 20 },
+  },
+);
 
 const { data: stats } = useFetch<{ products: number; shops: number }>(
   "/api/stats",
@@ -70,7 +70,7 @@ function countUp(
 watch(
   stats,
   (val) => {
-    if (!val) return;
+    if (!val || import.meta.server) return;
     // 取消舊動畫再啟動新的，避免多次觸發時 RAF 堆積
     cancelFns.forEach((fn) => fn());
     cancelFns.length = 0;
@@ -96,7 +96,7 @@ function goSearch() {
 
 // 生命週期鉤子
 useHead({
-  title: "賣貨便商城 — 賣貨便商品瀏覽平台",
+  // 沒有 title 時，layout 的 titleTemplate 會用站名當標題
   meta: [
     { name: "description", content: HOME_DESC },
     { property: "og:title", content: "賣貨便商城 — 賣貨便商品瀏覽平台" },
@@ -160,6 +160,7 @@ useHead({
                 type="text"
                 class="placeholder:text-base-content/35 input-sm min-w-0 flex-1 bg-transparent text-base outline-none"
                 placeholder="搜尋商品名稱、賣場…"
+                aria-label="搜尋商品名稱、賣場"
                 autofocus
               />
               <button
@@ -231,7 +232,9 @@ useHead({
                   >
                     {{
                       stats?.products != null
-                        ? displayProducts.toLocaleString() + "+"
+                        ? (displayProducts || stats.products).toLocaleString(
+                            "zh-TW",
+                          ) + "+"
                         : "—"
                     }}
                   </p>
@@ -243,7 +246,9 @@ useHead({
                   >
                     {{
                       stats?.shops != null
-                        ? displayShops.toLocaleString() + "+"
+                        ? (displayShops || stats.shops).toLocaleString(
+                            "zh-TW",
+                          ) + "+"
                         : "—"
                     }}
                   </p>
@@ -298,14 +303,7 @@ useHead({
           v-for="(p, index) in randomProducts"
           :key="p.id"
           :is-eager="index < 4"
-          :id="p.id"
-          :name="p.name"
-          :main-image="p.main_image"
-          :min-price="p.min_price"
-          :max-price="p.max_price"
-          :shop-name="p.shop_name"
-          :shop-id="p.shop_id"
-          :click-count="p.click_count"
+          :product="p"
         />
       </div>
     </section>
@@ -340,19 +338,7 @@ useHead({
         v-else-if="hotProducts?.length"
         class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5"
       >
-        <ProductCard
-          v-for="(p, index) in hotProducts"
-          :key="p.id"
-          :id="p.id"
-          :name="p.name"
-          :main-image="p.main_image"
-          :min-price="p.min_price"
-          :max-price="p.max_price"
-          :shop-name="p.shop_name"
-          :shop-id="p.shop_id"
-          :click-count="p.click_count"
-          :is-eager="index < 10"
-        />
+        <ProductCard v-for="p in hotProducts" :key="p.id" :product="p" />
       </div>
 
       <!-- 無資料 -->
@@ -407,18 +393,7 @@ useHead({
         v-else-if="newProducts?.length"
         class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
       >
-        <ProductCard
-          v-for="p in newProducts"
-          :key="p.id"
-          :id="p.id"
-          :name="p.name"
-          :main-image="p.main_image"
-          :min-price="p.min_price"
-          :max-price="p.max_price"
-          :shop-name="p.shop_name"
-          :shop-id="p.shop_id"
-          :click-count="p.click_count"
-        />
+        <ProductCard v-for="p in newProducts" :key="p.id" :product="p" />
       </div>
     </section>
   </div>

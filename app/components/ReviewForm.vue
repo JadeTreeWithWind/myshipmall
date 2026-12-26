@@ -35,9 +35,9 @@ async function fetchExistingReview() {
 }
 
 watch(
-  user,
-  (u) => {
-    if (u) fetchExistingReview();
+  () => user.value?.id,
+  (id) => {
+    if (id) fetchExistingReview();
     else existingReview.value = null;
   },
   { immediate: true },
@@ -142,21 +142,33 @@ async function submit() {
       <p class="text-sm">{{ existingReview.content }}</p>
     </div>
 
+    <!-- 載入中（查詢既有評論） -->
+    <div
+      v-else-if="loadingExisting && !existingReview"
+      class="flex justify-center py-4"
+    >
+      <span class="loading loading-spinner loading-sm" />
+    </div>
+
     <!-- 評論表單（新增或編輯） -->
-    <div v-else-if="user && (!existingReview || isEditing)" class="space-y-3">
+    <div v-else class="space-y-3">
       <h3 class="text-sm font-medium">
         {{ isEditing ? "編輯評論" : "寫下您的評論" }}
       </h3>
 
       <!-- 星評選擇 -->
-      <div class="flex gap-1" role="radiogroup" aria-label="評分（1 到 5 顆星）">
+      <div
+        class="flex gap-1"
+        role="radiogroup"
+        aria-label="評分（1 到 5 顆星）"
+      >
         <button
           v-for="i in 5"
           :key="i"
           type="button"
           :aria-label="`${i} 顆星`"
           :aria-pressed="rating === i"
-          class="cursor-pointer text-3xl transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
+          class="focus-visible:ring-primary cursor-pointer rounded text-3xl transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none"
           :class="
             i <= (hoverRating || rating)
               ? 'text-warning'
@@ -175,6 +187,7 @@ async function submit() {
         v-model="content"
         rows="3"
         placeholder="分享您的購買心得（請勿留下私下交易資訊）..."
+        aria-label="評論內容"
         class="textarea textarea-bordered w-full resize-none"
         maxlength="500"
       />
@@ -206,11 +219,6 @@ async function submit() {
           {{ isEditing ? "儲存修改" : "送出評論" }}
         </button>
       </div>
-    </div>
-
-    <!-- 載入中（查詢既有評論） -->
-    <div v-else class="flex justify-center py-4">
-      <span class="loading loading-spinner loading-sm" />
     </div>
   </div>
 </template>
