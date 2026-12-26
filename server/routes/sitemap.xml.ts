@@ -1,71 +1,48 @@
-import { createClient } from "@supabase/supabase-js";
+import type { H3Event } from "h3";
+
+const PAGE = 1000; // Supabase 單次查詢上限
+const MAX_ROWS = 20_000; // sitemap 規格上限是 50,000 個網址
+
+async function loadRows(event: H3Event, table: "products" | "shops") {
+  const supabase = serviceClient(event);
+  const rows: { id: string; updated_at: string }[] = [];
+
+  while (rows.length < MAX_ROWS) {
+    const q = supabase.from(table).select("id, updated_at");
+    const { data, error } = await (
+      table === "products"
+        ? q.eq("status", PRODUCT_STATUS.ACTIVE)
+        : q.is("closed_at", null)
+    )
+      .order("updated_at", { ascending: false })
+      .order("id")
+      .range(rows.length, rows.length + PAGE - 1);
+    if (error) throw dbError(error);
+    rows.push(...data);
+    if (data.length < PAGE) break;
+  }
+  return rows;
+}
 
 export default defineEventHandler(async (event) => {
-  const config = useRuntimeConfig();
-  const siteUrl = config.public.siteUrl;
+  const { siteUrl } = useRuntimeConfig(event).public;
+  const [shops, products] = await Promise.all([
+    loadRows(event, "shops"),
+    loadRows(event, "products"),
+  ]);
 
-  const supabase = createClient(
-    config.public.supabaseUrl,
-    config.supabaseSecretKey,
-  );
+  const url = (path: string, lastmod?: string) =>
+    `<url><loc>${siteUrl}${path}</loc>${lastmod ? `<lastmod>${lastmod.slice(0, 10)}</lastmod>` : ""}</url>`;
 
-  // 取得所有上架商品
-  const { data: products } = await supabase
-    .from("products")
-    .select("id, updated_at")
-    .eq("status", 1)
-    .order("updated_at", { ascending: false });
+  setHeader(event, "Content-Type", "application/xml; charset=utf-8");
+  setHeader(event, "Cache-Control", "public, max-age=3600");
 
-  // 取得所有商城
-  const { data: shops } = await supabase
-    .from("shops")
-    .select("id, updated_at")
-    .order("updated_at", { ascending: false });
-
-  const toW3C = (dateStr: string) =>
-    new Date(dateStr).toISOString().split("T")[0];
-
-  const productUrls = (products ?? [])
-    .map(
-      (p) => `
-  <url>
-    <loc>${siteUrl}/product/${p.id}</loc>
-    <lastmod>${toW3C(p.updated_at)}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`,
-    )
-    .join("");
-
-  const shopUrls = (shops ?? [])
-    .map(
-      (s) => `
-  <url>
-    <loc>${siteUrl}/shop/${s.id}</loc>
-    <lastmod>${toW3C(s.updated_at)}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`,
-    )
-    .join("");
-
-  const staticUrls = `
-  <url>
-    <loc>${siteUrl}/</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>${siteUrl}/about</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>`;
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://sitemaps.org/schemas/sitemap/0.9">
-${staticUrls}${shopUrls}${productUrls}
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[
+  ...["/", "/about", "/terms", "/pwa"].map((path) => url(path)),
+  ...shops.map((s) => url(`/shop/${s.id}`, s.updated_at)),
+  ...products.map((p) => url(`/product/${p.id}`, p.updated_at)),
+].join("\n")}
 </urlset>`;
-
-  setHeader(event, "Content-Type", "application/xml");
-  return xml;
 });

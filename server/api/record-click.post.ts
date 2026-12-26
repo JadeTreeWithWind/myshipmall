@@ -1,52 +1,43 @@
-import { createClient } from "@supabase/supabase-js";
-
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const productId = body?.product_id as string | undefined;
+  const productId = requireUuid((await readBody(event))?.product_id, "商品 ID");
+  const supabase = serviceClient(event);
+  const ip = clientIp(event);
+  const oneHourAgo = new Date(Date.now() - 3_600_000).toISOString();
 
-  if (!productId) {
-    throw createError({ statusCode: 400, message: "product_id 為必填" });
+  // 商品要存在；同 IP + 同商品，過去 1 小時最多 3 次
+  const [product, clicks] = await Promise.all([
+    supabase
+      .from("products")
+      .select("id")
+      .eq("id", productId)
+      .eq("status", PRODUCT_STATUS.ACTIVE)
+      .maybeSingle(),
+    supabase
+      .from("purchase_clicks")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", productId)
+      .eq("ip", ip)
+      .gte("clicked_at", oneHourAgo),
+  ]);
+  if (product.error || clicks.error) {
+    throw dbError(product.error ?? clicks.error);
   }
-
-  const config = useRuntimeConfig();
-  const supabase = createClient(
-    config.public.supabaseUrl,
-    config.supabaseSecretKey,
-  );
-
-  // 取得 IP
-  const ip = getRequestIP(event, { xForwardedFor: true }) ?? "unknown";
-
-  // 1. 確認商品存在
-  const { data: product, error: productErr } = await supabase
-    .from("products")
-    .select("id")
-    .eq("id", productId)
-    .eq("status", 1)
-    .single();
-
-  if (productErr || !product) {
+  if (!product.data) {
     throw createError({ statusCode: 404, message: "商品不存在" });
   }
-
-  // 2. IP 防刷：同 IP + 同商品，過去 1 小時最多 3 次
-  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count } = await supabase
-    .from("purchase_clicks")
-    .select("id", { count: "exact", head: true })
-    .eq("product_id", productId)
-    .eq("ip", ip)
-    .gte("clicked_at", oneHourAgo);
-
-  if ((count ?? 0) >= 3) {
+  if ((clicks.count ?? 0) >= 3) {
     throw createError({ statusCode: 429, message: "已超過點擊頻率限制" });
   }
 
-  // 3. 寫入點擊記錄
-  await supabase.from("purchase_clicks").insert({ product_id: productId, ip });
+  const insert = await supabase
+    .from("purchase_clicks")
+    .insert({ product_id: productId, ip });
+  if (insert.error) throw dbError(insert.error);
 
-  // 4. 原子性累加 click_count
-  await supabase.rpc("increment_click_count", { p_id: productId });
+  const increment = await supabase.rpc("increment_click_count", {
+    p_id: productId,
+  });
+  if (increment.error) throw dbError(increment.error);
 
   return { success: true };
 });

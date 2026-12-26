@@ -1,28 +1,31 @@
-import { createClient } from "@supabase/supabase-js";
+import type { H3Event } from "h3";
 
-export default defineEventHandler(async (event) => {
-  const config = useRuntimeConfig();
-  const supabase = createClient(
-    config.public.supabaseUrl,
-    config.supabaseSecretKey,
-  );
+const loadStats = defineCachedFunction(
+  async (event: H3Event) => {
+    const supabase = serviceClient(event);
+    const [products, shops] = await Promise.all([
+      supabase
+        .from("products")
+        .select("id", { count: "exact", head: true })
+        .eq("status", PRODUCT_STATUS.ACTIVE),
+      supabase
+        .from("shops")
+        .select("id", { count: "exact", head: true })
+        .is("closed_at", null),
+    ]);
+    if (products.error || shops.error) {
+      throw dbError(products.error ?? shops.error);
+    }
+    return { products: products.count ?? 0, shops: shops.count ?? 0 };
+  },
+  { name: "stats", getKey: () => "all", maxAge: 300, swr: false },
+);
 
-  const [{ count: productCount }, { count: shopCount }] = await Promise.all([
-    supabase
-      .from("products")
-      .select("*", { count: "exact", head: true })
-      .eq("status", 1),
-    supabase.from("shops").select("*", { count: "exact", head: true }),
-  ]);
-
+export default defineEventHandler((event) => {
   setHeader(
     event,
     "Cache-Control",
     "public, max-age=300, stale-while-revalidate=60",
   );
-
-  return {
-    products: productCount ?? 0,
-    shops: shopCount ?? 0,
-  };
+  return loadStats(event);
 });

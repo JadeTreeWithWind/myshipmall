@@ -1,48 +1,32 @@
-import { createClient } from "@supabase/supabase-js";
+import type { H3Event } from "h3";
+
+// 候選清單（熱門前 200 筆）快取 5 分鐘，每次請求只重新抽選
+const loadPool = defineCachedFunction(
+  async (event: H3Event) => {
+    const { data, error } = await serviceClient(event)
+      .from("products")
+      .select(PRODUCT_CARD_COLUMNS)
+      .eq("status", PRODUCT_STATUS.ACTIVE)
+      .order("click_count", { ascending: false })
+      .order("id")
+      .range(0, 199);
+    if (error) throw dbError(error);
+    return data.map(toProductCard);
+  },
+  { name: "random-pool", getKey: () => "all", maxAge: 300, swr: false },
+);
 
 export default defineEventHandler(async (event) => {
-  const query = getQuery(event);
-  const config = useRuntimeConfig();
-  const count = query.count ? Math.min(Number(query.count), 20) : 5;
+  const count = toInt(getQuery(event).count, 5, 1, 20);
+  const pool = [...(await loadPool(event))];
 
-  const supabase = createClient(
-    config.public.supabaseUrl,
-    config.supabaseSecretKey,
-  );
-
-  // 抓前 200 筆熱門商品後 server-side shuffle，避免每次結果相同
-  const { data, error } = await supabase
-    .from("products")
-    .select(
-      "id, name, main_image, min_price, max_price, click_count, updated_at, shops!inner(id, name)",
-    )
-    .eq("status", 1)
-    .order("click_count", { ascending: false })
-    .range(0, 199);
-
-  if (error) {
-    throw createError({ statusCode: 500, message: error.message });
+  // Fisher–Yates：只洗需要的前幾筆
+  const picked = Math.min(count, pool.length);
+  for (let i = 0; i < picked; i++) {
+    const j = i + Math.floor(Math.random() * (pool.length - i));
+    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
   }
 
-  const shuffled = (data ?? [])
-    .sort(() => Math.random() - 0.5)
-    .slice(0, count);
-
-  setHeader(
-    event,
-    "Cache-Control",
-    "no-store",
-  );
-
-  return shuffled.map((p: any) => ({
-    id: p.id,
-    name: p.name,
-    main_image: p.main_image,
-    min_price: p.min_price,
-    max_price: p.max_price,
-    click_count: p.click_count,
-    updated_at: p.updated_at,
-    shop_name: p.shops?.name ?? "",
-    shop_id: p.shops?.id ?? "",
-  }));
+  setHeader(event, "Cache-Control", "no-store");
+  return pool.slice(0, picked);
 });
