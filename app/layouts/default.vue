@@ -9,42 +9,22 @@ const { user, signIn, signOut } = useAuth();
 const { isAdmin, checkAdmin } = useAdminCheck();
 
 // 常量宣告
-const THEMES = {
-  LIGHT: "lofi",
-  DARK: "halloween",
-};
+const SCROLL_UP_THRESHOLD = 60;
 
 // 響應式狀態/變數
-const theme = ref(THEMES.DARK);
+const { isDark, syncTheme, toggleTheme } = useTheme();
 const searchQ = ref("");
-const menuOpen = ref(false);
-const menuRef = ref<HTMLElement | null>(null);
-const contactOpen = useState("contactOpen", () => false);
-const contactForm = useState("contactForm", () => ({
-  name: "",
-  email: "",
-  subject: "",
-  message: "",
-}));
+const { contactOpen, contactForm } = useContact();
 const contactSending = ref(false);
 const contactSent = ref(false);
 const navVisible = ref(true);
 let lastScrollY = 0;
-
-const bottomNavItems = BOTTOM_NAV_ITEMS;
+let scrollUpAccum = 0;
+let scrollRafId: number | null = null;
 
 // 核心邏輯與函數
 function closeDropdown() {
   (document.activeElement as HTMLElement)?.blur();
-}
-function applyTheme(t: string) {
-  document.documentElement.setAttribute("data-theme", t);
-  localStorage.setItem("theme", t);
-  theme.value = t;
-}
-
-function toggleTheme() {
-  applyTheme(theme.value === THEMES.DARK ? THEMES.LIGHT : THEMES.DARK);
 }
 
 function goBack() {
@@ -73,30 +53,13 @@ async function submitContact() {
     contactForm.value.name = "";
     contactForm.value.email = "";
     contactForm.value.message = "";
-  } catch {
-    useToast().error("訊息送出失敗，請稍後再試");
+  } catch (err) {
+    const { data } = err as { data?: { message?: string } };
+    useToast().error(data?.message ?? "訊息送出失敗，請稍後再試");
   } finally {
     contactSending.value = false;
   }
 }
-
-function openContact() {
-  contactSent.value = false;
-  contactOpen.value = true;
-}
-
-/**
- * 點選選單外部時關閉漢堡選單
- */
-function handleClickOutside(e: MouseEvent) {
-  if (menuRef.value && !menuRef.value.contains(e.target as Node)) {
-    menuOpen.value = false;
-  }
-}
-
-const SCROLL_UP_THRESHOLD = 60;
-let scrollUpAccum = 0;
-let scrollRafId: number | null = null;
 
 // 用 rAF 節流，避免高頻 scroll 事件過度更新響應式狀態
 function handleScroll() {
@@ -124,6 +87,11 @@ function handleScroll() {
 }
 
 // 偵聽器
+// 不管從哪裡打開聯絡視窗，都回到表單畫面
+watch(contactOpen, (open) => {
+  if (open) contactSent.value = false;
+});
+
 watch(
   () => route.query.q,
   (v) => {
@@ -133,16 +101,9 @@ watch(
 );
 
 watch(
-  () => route.path,
-  () => {
-    menuOpen.value = false;
-  },
-);
-
-watch(
-  user,
-  (u) => {
-    if (u) checkAdmin();
+  () => user.value?.id,
+  (id) => {
+    if (id) checkAdmin();
     else isAdmin.value = false;
   },
   { immediate: true },
@@ -154,24 +115,21 @@ const { initInstallPrompt } = usePwaInstall();
 useHead({
   titleTemplate: (title) =>
     title ? `${title} | 賣貨便商城` : "賣貨便商城 — 賣貨便商品瀏覽平台",
-  link: [{ rel: "canonical", href: `${config.public.siteUrl}${route.path}` }],
+  link: [
+    {
+      rel: "canonical",
+      href: () => `${config.public.siteUrl}${route.path}`,
+    },
+  ],
 });
 
 onMounted(() => {
   initInstallPrompt();
-  const saved = localStorage.getItem("theme");
-  if (saved) {
-    theme.value = saved;
-  } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    theme.value = THEMES.DARK;
-  }
-  applyTheme(theme.value);
-  document.addEventListener("mousedown", handleClickOutside);
+  syncTheme();
   window.addEventListener("scroll", handleScroll, { passive: true });
 });
 
 onUnmounted(() => {
-  document.removeEventListener("mousedown", handleClickOutside);
   window.removeEventListener("scroll", handleScroll);
   if (scrollRafId !== null) cancelAnimationFrame(scrollRafId);
 });
@@ -206,11 +164,10 @@ onUnmounted(() => {
           class="shrink-0 cursor-pointer items-center gap-2"
         >
           <Icon
-            name="icon-park-outline:shopping-bag"
+            name="heroicons:shopping-bag"
             class="text-primary text-[20px]"
           />
-          <span
-            class="text-base-content font-Noto font-semibold tracking-wide sm:text-xl"
+          <span class="text-base-content font-semibold tracking-wide sm:text-xl"
             >賣貨便商城</span
           >
         </NuxtLink>
@@ -246,8 +203,9 @@ onUnmounted(() => {
               <input
                 type="checkbox"
                 aria-label="切換主題"
-                :title="theme === THEMES.DARK ? '切換亮色' : '切換暗色'"
-                @click="toggleTheme"
+                :title="isDark ? '切換亮色' : '切換暗色'"
+                :checked="isDark"
+                @change="toggleTheme"
               />
 
               <!-- sun icon -->
@@ -284,6 +242,8 @@ onUnmounted(() => {
           <div class="dropdown dropdown-end ml-1 hidden lg:block">
             <label
               tabindex="0"
+              role="button"
+              aria-label="開啟選單"
               class="btn btn-ghost btn-sm btn-circle avatar cursor-pointer"
             >
               <div
@@ -306,11 +266,7 @@ onUnmounted(() => {
                     }}
                   </div>
                 </div>
-                <Icon
-                  v-else
-                  name="iconamoon:menu-burger-horizontal-bold"
-                  class="h-5 w-5"
-                />
+                <Icon v-else name="heroicons:bars-3" class="h-5 w-5" />
               </div>
             </label>
             <ul
@@ -362,7 +318,10 @@ onUnmounted(() => {
                 </NuxtLink>
               </li>
               <li>
-                <button class="rounded-lg text-base" @click="openContact">
+                <button
+                  class="rounded-lg text-base"
+                  @click="contactOpen = true"
+                >
                   <Icon
                     name="material-symbols:chat-outline-rounded"
                     class="text-base-content/90 text-xl"
@@ -396,11 +355,10 @@ onUnmounted(() => {
 
     <!-- ── 手機底部導航列 ── -->
     <nav
-      style="view-transition-name: bottom-nav"
-      class="border-base-200 bg-base-200 fixed bottom-0 left-0 z-99 flex w-full items-center justify-around border-t pb-2 shadow-xl sm:hidden"
+      class="border-base-200 bg-base-200 fixed bottom-0 left-0 z-99 flex w-full items-center justify-around border-t pb-2 shadow-xl [view-transition-name:bottom-nav] sm:hidden"
     >
       <NuxtLink
-        v-for="item in bottomNavItems"
+        v-for="item in BOTTOM_NAV_ITEMS"
         :key="item.path"
         :to="item.path"
         class="flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-lg font-semibold transition-colors"
@@ -422,9 +380,7 @@ onUnmounted(() => {
     <ToastContainer />
 
     <!-- ── PWA 安裝提示 ── -->
-    <div class="sm:hidden">
-      <PwaInstallBanner />
-    </div>
+    <PwaInstallBanner />
 
     <!-- ── 聯絡我浮動視窗 ── -->
     <Teleport to="body">
@@ -467,6 +423,8 @@ onUnmounted(() => {
                   v-model="contactForm.name"
                   type="text"
                   placeholder="你的名稱"
+                  aria-label="你的名稱"
+                  maxlength="100"
                   required
                   class="input input-lg input-bordered w-full"
                 />
@@ -474,11 +432,14 @@ onUnmounted(() => {
                   v-model="contactForm.email"
                   type="email"
                   placeholder="電子郵件"
+                  aria-label="電子郵件"
+                  maxlength="254"
                   required
                   class="input input-lg input-bordered w-full"
                 />
                 <select
                   v-model="contactForm.subject"
+                  aria-label="主旨"
                   required
                   class="select select-lg select-bordered w-full cursor-pointer"
                 >
@@ -494,6 +455,8 @@ onUnmounted(() => {
                 <textarea
                   v-model="contactForm.message"
                   placeholder="留言內容..."
+                  aria-label="留言內容"
+                  maxlength="5000"
                   required
                   rows="5"
                   class="textarea textarea-lg textarea-bordered w-full resize-none"

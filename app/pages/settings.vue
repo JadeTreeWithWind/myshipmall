@@ -1,27 +1,15 @@
 <script setup lang="ts">
 const { user, signIn, signOut } = useAuth();
 const { isAdmin } = useAdminCheck();
-const contactOpen = useState("contactOpen", () => false);
+const { contactOpen } = useContact();
+const { isDark, syncTheme, toggleTheme } = useTheme();
 
-const THEMES = { LIGHT: "lofi", DARK: "halloween" };
-const theme = ref(THEMES.DARK);
+onMounted(syncTheme);
 
-function applyTheme(t: string) {
-  document.documentElement.setAttribute("data-theme", t);
-  localStorage.setItem("theme", t);
-  theme.value = t;
-}
-
-function toggleTheme() {
-  applyTheme(theme.value === THEMES.DARK ? THEMES.LIGHT : THEMES.DARK);
-}
-
-onMounted(() => {
-  const saved = localStorage.getItem("theme");
-  if (saved) theme.value = saved;
+useHead({
+  title: "設定",
+  meta: [{ name: "robots", content: "noindex" }],
 });
-
-useHead({ title: "設定" });
 </script>
 
 <template>
@@ -133,7 +121,7 @@ useHead({ title: "設定" });
             <input
               type="checkbox"
               class="toggle toggle-primary"
-              :checked="theme === 'halloween'"
+              :checked="isDark"
               @change="toggleTheme"
             />
           </label>
