@@ -42,7 +42,20 @@ export function parseMyshipUrl(url: unknown): string {
   return id;
 }
 
-export async function scrapeMyship(shopId: string): Promise<ShopData> {
+/**
+ * 讀取賣貨便賣場頁面的結果。
+ * closed、empty 是確定的結論，會影響下架與刪除；認不出來的頁面一律是 unreadable
+ */
+export type ScrapeResult =
+  | { status: "ok"; shop: ShopData }
+  | { status: "closed" | "empty" | "unreadable" };
+
+/**
+ * 抓取並解析賣貨便賣場
+ * @param shopId 賣貨便賣場 ID（GM...）
+ * @returns 四種結果之一；連不上賣貨便時丟出 502
+ */
+export async function scrapeMyship(shopId: string): Promise<ScrapeResult> {
   const url = `https://myship.7-11.com.tw/general/detail/${shopId}`;
 
   const html = await $fetch<string>(url, {
@@ -64,11 +77,6 @@ export async function scrapeMyship(shopId: string): Promise<ShopData> {
   return parseFromHtml(shopId, url, html);
 }
 
-/** 抓得到頁面、但沒有商品時的原因 */
-export interface ScrapeErrorData {
-  reason: "closed" | "empty";
-}
-
 // 賣貨便錯誤頁 <h1> 的三種「關閉」訊息；其他情況（維護、被擋、改版）都不算關閉
 const CLOSED_MESSAGE =
   /^(?:本賣場已結束|此賣場已由賣家自行下架|查詢資料失敗-賣場資料不存在)/;
@@ -79,13 +87,13 @@ const CLOSED_MESSAGE =
  * @param shopExternalId 賣貨便賣場 ID（GM...）
  * @param url 賣場網址
  * @param html 頁面原始碼
- * @returns 整理後的賣場資料；沒有商品時丟出 422
+ * @returns 四種結果之一
  */
 export function parseFromHtml(
   shopExternalId: string,
   url: string,
   html: string,
-): ShopData {
+): ScrapeResult {
   const root = parse(html);
 
   const meta = (property: string) =>
@@ -183,36 +191,34 @@ export function parseFromHtml(
   }
 
   if (products.length === 0) {
-    // 只看 <h1>，賣家自己寫的說明文字不能算
-    if (CLOSED_MESSAGE.test(root.querySelector("h1")?.text.trim() ?? "")) {
-      throw createError({
-        statusCode: 422,
-        message: "這個賣場已關閉或不存在",
-        data: { reason: "closed" } satisfies ScrapeErrorData,
-      });
+    // 關閉頁沒有賣場版面；只要有其中一種，<h1> 就可能是賣家自己寫的
+    const isShopPage =
+      !!meta("og:title") ||
+      !!root.querySelector(".main_content, #divGoodList, .product");
+    if (
+      !isShopPage &&
+      CLOSED_MESSAGE.test(root.querySelector("h1")?.text.trim() ?? "")
+    ) {
+      return { status: "closed" };
     }
-    // 商品區塊還在、裡面卻連一張圖都沒有，才可能是「開著但沒商品」
     const goodsList = root.querySelector("#divGoodList");
+    // 商品區塊還在、裡面卻連一張圖都沒有，才可能是「開著但沒商品」
     if (goodsList && !goodsList.querySelector("img, .product")) {
-      throw createError({
-        statusCode: 422,
-        message: "這個賣場目前沒有商品",
-        data: { reason: "empty" } satisfies ScrapeErrorData,
-      });
+      return { status: "empty" };
     }
-    throw createError({
-      statusCode: 422,
-      message: "無法解析賣場商品資料，請確認網址正確，或聯絡管理員回報問題",
-    });
+    return { status: "unreadable" };
   }
 
   return {
-    external_id: shopExternalId,
-    name,
-    shop_url: url,
-    image_url: imageUrl,
-    description,
-    products,
+    status: "ok",
+    shop: {
+      external_id: shopExternalId,
+      name,
+      shop_url: url,
+      image_url: imageUrl,
+      description,
+      products,
+    },
   };
 }
 

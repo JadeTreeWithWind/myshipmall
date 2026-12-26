@@ -1,10 +1,9 @@
-import type { ShopData } from "../utils/types";
-
 interface ClaimedShop {
   id: string;
   external_id: string;
 }
 
+// 何時下架、何時刪除，規則都在這兩個資料庫函式裡
 const MARK_FUNCTIONS = {
   closed: "mark_shop_closed",
   empty: "mark_shop_empty",
@@ -22,32 +21,34 @@ export default defineEventHandler(async (event) => {
   const shop: ClaimedShop | undefined = claim.data?.[0];
   if (!shop) return { status: "idle" };
 
-  let shopData: ShopData;
-  try {
-    shopData = await scrapeMyship(shop.external_id);
-  } catch (err) {
-    const { data, message } = err as {
-      data?: ScrapeErrorData;
-      message?: string;
-    };
-
-    // 關閉：先下架，6 天後仍關閉才刪。沒商品：隔天再確認一次才下架商品
-    if (data?.reason) {
-      const marked = await supabase.rpc(MARK_FUNCTIONS[data.reason], {
-        p_id: shop.id,
-      });
-      if (marked.error) throw dbError(marked.error);
-      return { status: marked.data as string };
-    }
-
-    // 連不上、被擋、改版都不動資料，1 天後再試
-    console.error("[refresh-shop]", shop.external_id, message);
-    return { status: "skipped" };
-  }
-
-  const { error } = await supabase.rpc("upsert_shop_with_products", {
-    p_data: shopData,
+  // 連不上時照樣丟出 502：領取時已先當作失敗，1 天後會重試
+  const result = await scrapeMyship(shop.external_id).catch((err) => {
+    console.error("[refresh-shop] 連不上賣貨便", shop.external_id);
+    throw err;
   });
-  if (error) throw dbError(error);
-  return { status: "updated" };
+
+  switch (result.status) {
+    case "ok": {
+      const { error } = await supabase.rpc("upsert_shop_with_products", {
+        p_data: result.shop,
+      });
+      if (error) throw dbError(error);
+      return { status: "updated" };
+    }
+    case "closed":
+    case "empty": {
+      const { data, error } = await supabase.rpc(
+        MARK_FUNCTIONS[result.status],
+        {
+          p_id: shop.id,
+        },
+      );
+      if (error) throw dbError(error);
+      return { status: data as string };
+    }
+    // 維護、被擋、改版：不動資料，1 天後重試
+    case "unreadable":
+      console.error("[refresh-shop] 看不懂的頁面", shop.external_id);
+      return { status: "skipped" };
+  }
 });
