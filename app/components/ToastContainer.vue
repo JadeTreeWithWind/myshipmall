@@ -1,14 +1,14 @@
 <script setup lang="ts">
 const { toasts, remove } = useToast();
 
-const alertClass: Record<string, string> = {
+const alertClass = {
   success: "alert-success",
   error: "alert-error",
   info: "alert-info",
   warning: "alert-warning",
 };
 
-const iconName: Record<string, string> = {
+const iconName = {
   success: "heroicons:check-circle",
   error: "heroicons:x-circle",
   info: "heroicons:information-circle",
@@ -27,7 +27,11 @@ const iconName: Record<string, string> = {
       >
         <Icon :name="iconName[t.type]" class="h-5 w-5 shrink-0" />
         <span class="text-sm">{{ t.message }}</span>
-        <button class="btn btn-ghost btn-xs ml-2" @click="remove(t.id)">
+        <button
+          class="btn btn-ghost btn-xs ml-2"
+          aria-label="關閉通知"
+          @click="remove(t.id)"
+        >
           ✕
         </button>
       </div>

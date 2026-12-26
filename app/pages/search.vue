@@ -5,82 +5,77 @@ import { SEARCH_DESC, SORT_OPTIONS } from "~/constants/text";
 // 常量宣告
 const config = useRuntimeConfig();
 
-// 響應式狀態/變數
-const route = useRoute();
-const router = useRouter();
-const { products, loading, hasMore, search, loadMore, setProducts } =
-  useProductSearch();
-const { sentinel } = useInfiniteScroll(() => {
-  if (!hasMore.value || loading.value) return;
-  loadMore();
-});
-
-const sort = ref((route.query.sort as string) || "popular");
-const minPrice = ref(
-  route.query.min_price ? Number(route.query.min_price) : undefined,
-);
-const maxPrice = ref(
-  route.query.max_price ? Number(route.query.max_price) : undefined,
-);
-
-// 計算屬性
-const q = computed(() => (route.query.q as string) || "");
-
-// 核心邏輯與函數
-async function doSearch() {
-  router.replace({
-    query: {
-      q: q.value || undefined,
-      sort: sort.value !== "popular" ? sort.value : undefined,
-      min_price: minPrice.value ?? undefined,
-      max_price: maxPrice.value ?? undefined,
-    },
-  });
-  await search({
-    q: q.value,
-    sort: sort.value as any,
-    minPrice: minPrice.value,
-    maxPrice: maxPrice.value,
-  });
-}
-
 const SCROLL_CACHE_KEY = "search-scroll-state";
 
-// 偵聽器
-watch(sort, doSearch);
-watch(q, doSearch);
+// 搜尋條件以網址為準
+const route = useRoute();
+const router = useRouter();
+const q = computed(() => String(route.query.q ?? ""));
+const sort = computed({
+  get: () => String(route.query.sort ?? DEFAULT_SORT),
+  set: (value) =>
+    router.replace({
+      query: {
+        ...route.query,
+        sort: value === DEFAULT_SORT ? undefined : value,
+      },
+    }),
+});
 
-// 生命週期鉤子
-onBeforeRouteLeave((to) => {
-  if (to.path.startsWith("/product/")) {
-    sessionStorage.setItem(
-      SCROLL_CACHE_KEY,
-      JSON.stringify({
-        items: products.value,
-        hasMore: hasMore.value,
-        scrollY: window.scrollY,
-        params: { q: q.value, sort: sort.value },
-      }),
-    );
-  } else {
+/** 從商品頁返回時，取回離開前的列表與捲動位置 */
+function takeScrollCache() {
+  if (import.meta.server || useNuxtApp().isHydrating) return null;
+  try {
+    const raw = sessionStorage.getItem(SCROLL_CACHE_KEY);
     sessionStorage.removeItem(SCROLL_CACHE_KEY);
+    const cache = raw ? JSON.parse(raw) : null;
+    return cache?.q === q.value && cache?.sort === sort.value ? cache : null;
+  } catch {
+    return null; // 瀏覽器禁用儲存空間或內容損壞，改為重新載入
+  }
+}
+const cache = takeScrollCache();
+
+const {
+  items: products,
+  loading,
+  isReloading,
+  error,
+  hasMore,
+  loadMore,
+} = usePagedList<ProductCardData>(
+  "search",
+  (offset) =>
+    $fetch<ProductCardData[]>("/api/products/search", {
+      query: { q: q.value || undefined, sort: sort.value, offset },
+    }),
+  { watch: [q, sort], initial: cache },
+);
+const { sentinel } = useInfiniteScroll(loadMore);
+
+onBeforeRouteLeave((to) => {
+  // 換條件重新載入時，畫面上的列表和目前的條件對不起來，不能存
+  if (isReloading.value || !to.path.startsWith("/product/")) return;
+  const state = {
+    items: products.value,
+    hasMore: hasMore.value,
+    scrollY: window.scrollY,
+    q: q.value,
+    sort: sort.value,
+  };
+  try {
+    sessionStorage.setItem(SCROLL_CACHE_KEY, JSON.stringify(state));
+  } catch {
+    // 空間已滿或被禁用：只是不記位置，不該擋住換頁
   }
 });
 
 onMounted(async () => {
-  const raw = sessionStorage.getItem(SCROLL_CACHE_KEY);
-  if (raw) {
-    sessionStorage.removeItem(SCROLL_CACHE_KEY);
-    const { items, hasMore: more, scrollY, params } = JSON.parse(raw);
-    if (params.q === q.value && params.sort === sort.value) {
-      setProducts(items, more, { q: params.q, sort: params.sort });
-      await nextTick();
-      window.scrollTo(0, scrollY);
-      return;
-    }
-  }
-  await doSearch();
+  if (!cache) return;
+  await nextTick();
+  window.scrollTo(0, cache.scrollY);
 });
+
 useHead({
   title: () => (q.value ? `搜尋「${q.value}」` : "搜尋商品"),
   link: [{ rel: "canonical", href: `${config.public.siteUrl}/search` }],
@@ -88,13 +83,13 @@ useHead({
     { name: "description", content: SEARCH_DESC },
     { property: "og:title", content: "搜尋商品 — 賣貨便商城" },
     { property: "og:description", content: SEARCH_DESC },
-    { property: "og:image", content: `${config.public.siteUrl}/og-search.png` },
+    { property: "og:image", content: `${config.public.siteUrl}/og-image.png` },
     { property: "og:type", content: "website" },
     { property: "og:url", content: `${config.public.siteUrl}/search` },
     { name: "twitter:card", content: "summary_large_image" },
     {
       name: "twitter:image",
-      content: `${config.public.siteUrl}/og-search.png`,
+      content: `${config.public.siteUrl}/og-image.png`,
     },
   ],
 });
@@ -132,52 +127,6 @@ useHead({
           </button>
         </div>
       </div>
-
-      <!-- 分隔線 -->
-      <!-- <div class="bg-base-300/60 mb-0.5 hidden h-8 w-px self-end sm:block" /> -->
-
-      <!-- 最低價 -->
-      <!-- <div class="flex flex-col gap-1">
-        <span class="text-base-content/90 text-xs font-medium">最低價格</span>
-        <input
-          v-model.number="minPrice"
-          type="number"
-          min="0"
-          aria-label="最低價格"
-          placeholder="NT$"
-          class="input input-bordered input-sm bg-base-100 focus:border-primary/60 w-28"
-        />
-      </div> -->
-
-      <!-- 最高價 -->
-      <!-- <div class="flex flex-col gap-1">
-        <span class="text-base-content/90 text-xs font-medium">最高價格</span>
-        <input
-          v-model.number="maxPrice"
-          type="number"
-          min="0"
-          aria-label="最高價格"
-          placeholder="NT$"
-          class="input input-bordered input-sm bg-base-100 focus:border-primary/60 w-28"
-        />
-      </div> -->
-
-      <!-- <div class="flex items-end gap-2">
-        <button
-          class="btn btn-primary btn-sm cursor-pointer"
-          :disabled="loading"
-          @click="doSearch"
-        >
-          套用篩選
-        </button>
-        <button
-          v-if="minPrice || maxPrice"
-          class="btn btn-ghost btn-sm text-base-content/90 cursor-pointer"
-          @click="clearFilters"
-        >
-          清除
-        </button>
-      </div> -->
     </div>
 
     <!-- ── 商品列表 ── -->
@@ -219,10 +168,10 @@ useHead({
           class="text-base-content/70 h-7 w-7"
         />
       </div>
-      <p class="text-base-content/90 mb-1 text-base">找不到符合的商品</p>
-      <p class="text-base-content/80 text-sm">
-        試試不同的關鍵字，或調整篩選條件
+      <p class="text-base-content/90 mb-1 text-base">
+        {{ error ? "載入失敗，請稍後再試" : "找不到符合的商品" }}
       </p>
+      <p class="text-base-content/80 text-sm">試試不同的關鍵字</p>
     </div>
 
     <!-- ── 無限捲動 sentinel ── -->

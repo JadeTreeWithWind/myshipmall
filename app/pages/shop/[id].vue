@@ -1,126 +1,66 @@
 <script setup lang="ts">
+import { SORT_OPTIONS } from "~/constants/text";
+
 // 常量宣告
 const route = useRoute();
 const config = useRuntimeConfig();
 const shopId = route.params.id as string;
 const shopUrl = `${config.public.siteUrl}${route.path}`;
-const sortOptions = [
-  { value: "popular", label: "最熱門" },
-  { value: "price_asc", label: "價格低→高" },
-  { value: "price_desc", label: "價格高→低" },
-  { value: "newest", label: "最新上架" },
-];
 const PAGE_SIZE = 20;
 
 // 響應式狀態/變數
 const { sanitize } = useSanitize();
 const supabase = useSupabase();
-const { minLoadingTime } = useMinLoadingTime();
 
-const sort = ref("popular");
-interface ShopProduct {
-  id: string;
-  name: string;
-  main_image: string | null;
-  min_price: number;
-  max_price: number;
-  click_count: number;
-  updated_at: string;
-}
-const products = ref<ShopProduct[]>([]);
-const loading = ref(false);
-const hasMore = ref(true);
-const offset = ref(0);
+const sort = ref<ProductSort>(DEFAULT_SORT);
 
 const {
   data: shop,
   error: shopError,
   pending: shopPending,
-} = useAsyncData(`shop-${shopId}`, async () => {
-  const { data, error } = await supabase
+} = useRecord(`shop-${shopId}`, () =>
+  supabase
     .from("shops")
     .select("id, name, image_url, description, shop_url, updated_at")
     .eq("id", shopId)
-    .single();
-  if (error) throw error;
-  return data;
-});
+    .maybeSingle(),
+);
+
+const {
+  items: products,
+  loading,
+  error: productsError,
+  hasMore,
+  loadMore,
+} = usePagedList(
+  `shop-products-${shopId}`,
+  async (offset) => {
+    const { column, ascending } = PRODUCT_SORTS[sort.value];
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, name, main_image, min_price, max_price, click_count")
+      .eq("shop_id", shopId)
+      .eq("status", PRODUCT_STATUS.ACTIVE)
+      .order(column, { ascending })
+      .order("id") // 同值時順序固定，分頁才不會重複或漏掉
+      .range(offset, offset + PAGE_SIZE - 1);
+    if (error) throw error;
+    return data;
+  },
+  { watch: [sort], pageSize: PAGE_SIZE },
+);
+const { sentinel } = useInfiniteScroll(loadMore);
 
 // 計算屬性
 const safeShopUrl = computed(() => safeMyshipUrl(shop.value?.shop_url));
 
 const shopDesc = computed(() =>
-  (
-    shop.value?.description?.replace(/<[^>]+>/g, "") ??
-    shop.value?.name ??
-    ""
-  ).slice(0, 150),
+  stripHtml(shop.value?.description || shop.value?.name || "").slice(0, 150),
 );
-
-const updatedAt = computed(() => {
-  const d = shop.value?.updated_at;
-  if (!d) return "";
-  return new Date(d).toLocaleDateString("zh-TW", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-});
-
-// 核心邏輯與函數
-async function fetchProducts(reset = false) {
-  loading.value = true;
-  const curOffset = reset ? 0 : offset.value;
-  try {
-    let q = supabase
-      .from("products")
-      .select(
-        "id, name, main_image, min_price, max_price, click_count, updated_at",
-      )
-      .eq("shop_id", shopId)
-      .eq("status", 1)
-      .range(curOffset, curOffset + PAGE_SIZE - 1);
-
-    switch (sort.value) {
-      case "price_asc":
-        q = q.order("min_price", { ascending: true });
-        break;
-      case "price_desc":
-        q = q.order("max_price", { ascending: false });
-        break;
-      case "newest":
-        q = q.order("updated_at", { ascending: false });
-        break;
-      default:
-        q = q.order("click_count", { ascending: false });
-    }
-
-    const { data } = await minLoadingTime(q);
-    const result = data ?? [];
-
-    if (reset) {
-      products.value = result;
-      offset.value = result.length;
-    } else {
-      products.value.push(...result);
-      offset.value += result.length;
-    }
-    hasMore.value = result.length === PAGE_SIZE;
-  } finally {
-    loading.value = false;
-  }
-}
-
-const { sentinel } = useInfiniteScroll(() => {
-  if (hasMore.value && !loading.value) fetchProducts(false);
-});
-
-// 偵聽器
-watch(sort, () => fetchProducts(true));
 
 // 生命週期鉤子
 useHead({
-  title: () => shop.value?.name ?? "",
+  title: () => shop.value?.name ?? "商城",
   link: [{ rel: "canonical", href: shopUrl }],
   meta: [
     { name: "description", content: () => shopDesc.value },
@@ -165,10 +105,6 @@ onActivated(() => {
   nextTick(() =>
     window.scrollTo({ top: _savedScrollY.value, behavior: "instant" }),
   );
-});
-
-onMounted(() => {
-  fetchProducts(true);
 });
 
 definePageMeta({ keepalive: { max: 5 } });
@@ -234,9 +170,7 @@ definePageMeta({ keepalive: { max: 5 } });
               <h1 class="text-base-content text-2xl font-semibold">
                 {{ shop?.name }}
               </h1>
-              <p class="text-base-content/90 mt-1 text-sm">
-                資料最後更新：{{ updatedAt }}
-              </p>
+              <DataAge :updated-at="shop?.updated_at" class="mt-1" />
               <a
                 v-if="safeShopUrl"
                 :href="safeShopUrl"
@@ -271,9 +205,10 @@ definePageMeta({ keepalive: { max: 5 } });
         </div>
         <select
           v-model="sort"
+          aria-label="排序方式"
           class="select select-bordered bg-base-100 focus:border-primary/60 cursor-pointer"
         >
-          <option v-for="o in sortOptions" :key="o.value" :value="o.value">
+          <option v-for="o in SORT_OPTIONS" :key="o.value" :value="o.value">
             {{ o.label }}
           </option>
         </select>
@@ -314,7 +249,11 @@ definePageMeta({ keepalive: { max: 5 } });
             class="text-base-content/70 h-7 w-7"
           />
         </div>
-        <p class="text-base-content text-lg">此商城目前沒有上架商品</p>
+        <p class="text-base-content text-lg">
+          {{
+            productsError ? "載入失敗，請稍後再試" : "此商城目前沒有上架商品"
+          }}
+        </p>
       </div>
 
       <!-- 無限捲動 sentinel -->
@@ -325,7 +264,7 @@ definePageMeta({ keepalive: { max: 5 } });
         <button
           class="btn btn-outline cursor-pointer rounded-xl px-8"
           :disabled="loading"
-          @click="fetchProducts(false)"
+          @click="loadMore"
         >
           <span v-if="loading" class="loading loading-spinner loading-sm" />
           {{ loading ? "載入中…" : "載入更多" }}
