@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// 響應式狀態/變數
-const props = defineProps<{
+defineProps<{
   id: string;
   name: string;
   mainImage: string | null;
@@ -20,16 +19,13 @@ const props = defineProps<{
   >
     <!-- 商品圖片 -->
     <div class="bg-base-200 aspect-square shrink-0 overflow-hidden">
-      <NuxtImg
+      <img
         v-if="mainImage"
         :src="mainImage"
         :alt="name"
         width="400"
         height="400"
-        format="webp"
-        quality="80"
         :loading="isEager ? 'eager' : 'lazy'"
-        :preload="isEager"
         :fetchpriority="isEager ? 'high' : 'auto'"
         class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
       />
@@ -49,12 +45,10 @@ const props = defineProps<{
       <!-- 價格 -->
       <p class="text-primary text-base font-semibold">
         <template v-if="minPrice === maxPrice">
-          NT$&nbsp;{{ minPrice.toLocaleString() }}
+          NT$&nbsp;{{ formatPrice(minPrice) }}
         </template>
         <template v-else>
-          NT$&nbsp;{{ minPrice.toLocaleString() }}–{{
-            maxPrice.toLocaleString()
-          }}
+          NT$&nbsp;{{ formatPrice(minPrice) }}–{{ formatPrice(maxPrice) }}
         </template>
       </p>
 

@@ -4,7 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
-  modules: ["@nuxt/a11y", "@nuxt/image", "@nuxt/icon", "@vite-pwa/nuxt"],
+  modules: ["@nuxt/a11y", "@nuxt/icon", "@vite-pwa/nuxt"],
   experimental: {
     viewTransition: true,
   },
@@ -178,11 +178,6 @@ export default defineNuxtConfig({
     // 把用到的圖示打包進網站，不在執行時去外部抓（Cloudflare 上逾時會 500）
     // 預設不掃 .ts，但 constants/text.ts 裡有圖示名
     clientBundle: { scan: { globInclude: ["app/**/*.{vue,ts}"] } },
-  },
-  image: {
-    domains: ["myship.7-11.com.tw"],
-    quality: 60,
-    format: ["webp", "jpg"],
   },
   nitro: {
     preset: "cloudflare-pages",

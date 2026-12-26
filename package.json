@@ -10,25 +10,20 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@nuxt/a11y": "1.0.0-alpha.1",
     "@nuxt/icon": "2.6.5",
-    "@nuxt/image": "2.2.1",
     "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/vite": "^4.3.5",
-    "cheerio": "^1.2.0",
-    "isomorphic-unfetch": "^4.0.2",
+    "node-html-parser": "^9.0.23",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
-    "theme-change": "^3.0.4",
     "vue": "^3.5.48",
     "vue-router": "^5.7.7",
     "xss": "^1.0.17"
   },
   "devDependencies": {
     "@iconify-json/heroicons": "^1.2.3",
-    "@iconify-json/icon-park-outline": "^1.2.4",
-    "@iconify-json/iconamoon": "^1.2.2",
     "@iconify-json/material-symbols": "^1.2.103",
+    "@nuxt/a11y": "1.0.0-alpha.1",
     "@vite-pwa/nuxt": "^2.0.5",
     "daisyui": "^5.8.3",
     "prettier": "^3.10.3",
