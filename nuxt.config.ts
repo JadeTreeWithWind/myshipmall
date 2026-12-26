@@ -31,20 +31,12 @@ export default defineNuxtConfig({
       ],
       link: [
         { rel: "icon", type: "image/png", href: "/favicon.png" },
-        // app.head.link 裡加這行
         { rel: "manifest", href: "/manifest.webmanifest" },
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
         {
           rel: "preconnect",
           href: "https://fonts.gstatic.com",
           crossorigin: "",
-        },
-        // 非阻塞字型載入：media="print" + onload 切換，避免 render-blocking
-        {
-          rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap",
-          media: "print",
-          onload: "this.media='all'",
         },
         {
           rel: "apple-touch-icon",
@@ -75,45 +67,16 @@ export default defineNuxtConfig({
             },
           }),
         },
-        // 🔹 這裡加入小小 Inline Script，防止主題閃爍 (Theme Flicker)
+        // 🔹 首次繪製前決定主題，避免閃爍；字型用 script 載入才不會擋住畫面
         {
           innerHTML: `(function() {
             const saved = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'halloween' : 'lofi');
             document.documentElement.setAttribute('data-theme', saved);
+            const font = document.createElement('link');
+            font.rel = 'stylesheet';
+            font.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap';
+            document.head.appendChild(font);
           })()`,
-          type: "text/javascript",
-        },
-        // 🔹 Speculation Rules API：預先 prefetch/prerender 頁面以加速導航
-        {
-          type: "speculationrules",
-          innerHTML: JSON.stringify({
-            prefetch: [
-              {
-                where: {
-                  and: [
-                    { href_matches: "/*" },
-                    { not: { href_matches: "/admin/*" } },
-                    { not: { href_matches: "/auth/*" } },
-                    { not: { href_matches: "/import" } },
-                  ],
-                },
-                eagerness: "moderate",
-              },
-            ],
-            prerender: [
-              {
-                where: {
-                  or: [
-                    { href_matches: "/" },
-                    { href_matches: "/shop/*" },
-                    { href_matches: "/product/*" },
-                    { href_matches: "/search" },
-                  ],
-                },
-                eagerness: "conservative",
-              },
-            ],
-          }),
         },
       ],
     },
@@ -178,6 +141,19 @@ export default defineNuxtConfig({
     // 把用到的圖示打包進網站，不在執行時去外部抓（Cloudflare 上逾時會 500）
     // 預設不掃 .ts，但 constants/text.ts 裡有圖示名
     clientBundle: { scan: { globInclude: ["app/**/*.{vue,ts}"] } },
+  },
+  // 安全標頭；HTML 的 Content-Security-Policy 在 server/plugins/security.ts
+  routeRules: {
+    "/**": {
+      headers: {
+        "Strict-Transport-Security": "max-age=31536000",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+      },
+    },
   },
   nitro: {
     preset: "cloudflare-pages",
