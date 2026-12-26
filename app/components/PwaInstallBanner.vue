@@ -34,7 +34,8 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 
 watch(showInstallBanner, (val) => {
   if (val) {
-    timer = setTimeout(() => dismiss(), 3000);
+    // 只收起橫幅，不算使用者拒絕
+    timer = setTimeout(() => (showInstallBanner.value = false), 8000);
   } else {
     if (timer) {
       clearTimeout(timer);

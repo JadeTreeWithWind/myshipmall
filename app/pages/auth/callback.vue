@@ -1,14 +1,22 @@
 <script setup lang="ts">
-definePageMeta({ layout: false })
+definePageMeta({ layout: false });
+useHead({ title: "登入中", meta: [{ name: "robots", content: "noindex" }] });
 
-const supabase = useSupabase()
+const supabase = useSupabase();
 
 onMounted(async () => {
-  await supabase.auth.getSession()
-  const redirect = localStorage.getItem('auth:redirect') ?? '/'
-  localStorage.removeItem('auth:redirect')
-  window.location.replace(redirect)
-})
+  let redirect = "/";
+  try {
+    const { error } = await supabase.auth.getSession();
+    if (error) throw error;
+    redirect = localStorage.getItem("auth:redirect") ?? "/";
+    localStorage.removeItem("auth:redirect");
+  } catch (err) {
+    console.error("[auth]", err); // 登入失敗也要離開這頁，不能一直轉圈
+  }
+  // 只允許站內路徑
+  window.location.replace(/^\/(?![/\\])/.test(redirect) ? redirect : "/");
+});
 </script>
 
 <template>
