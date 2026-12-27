@@ -85,17 +85,19 @@ export default defineEventHandler(async (event) => {
     limit: toInt(query.limit, PAGE_SIZE, 1, 100),
   };
 
-  // 只快取全站和各分類的第一頁：key 不含其他條件，那些情況快取會拿到別人的結果
+  // 只快取全站、各分類與特價的第一頁：key 不含其他條件，那些情況快取會拿到別人的結果
   const load = () => searchProducts(event, params);
   const isFirstPage =
     !params.keyword &&
     !params.shopId &&
     !params.minPrice &&
     !params.maxPrice &&
-    !params.onSale &&
     params.offset === 0;
   const products = isFirstPage
-    ? await cached(`${params.category}:${params.sort}:${params.limit}`, load)
+    ? await cached(
+        `${params.category}:${params.onSale}:${params.sort}:${params.limit}`,
+        load,
+      )
     : await load();
   setHeader(
     event,

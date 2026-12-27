@@ -27,15 +27,6 @@ export const CONTACT_SUBJECTS = [
 export const HOME_DESC =
   "賣貨便商城是專為 7-11 賣貨便打造的商品搜尋平台。快速搜尋賣貨便商品、瀏覽賣貨便賣場，找到你喜歡的小農、手作與特色商品。";
 
-export const HOME_SUGGESTED_SEARCHES = [
-  "貓",
-  "蛋糕",
-  "甜點",
-  "美妝",
-  "戒指",
-  "布朗尼",
-] as const;
-
 // ─── 搜尋頁 (search.vue) ──────────────────────────────────────
 
 export const SEARCH_DESC =

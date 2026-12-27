@@ -19,15 +19,7 @@ async function loadPool(event: H3Event) {
 
 export default defineEventHandler(async (event) => {
   const count = toInt(getQuery(event).count, 5, 1, 20);
-  const pool = [...(await cached("all", () => loadPool(event)))];
-
-  // Fisher–Yates：只洗需要的前幾筆
-  const picked = Math.min(count, pool.length);
-  for (let i = 0; i < picked; i++) {
-    const j = i + Math.floor(Math.random() * (pool.length - i));
-    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
-  }
-
+  const pool = await cached("all", () => loadPool(event));
   setHeader(event, "Cache-Control", "no-store");
-  return pool.slice(0, picked);
+  return pickRandom(pool, count);
 });

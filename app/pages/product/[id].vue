@@ -189,7 +189,7 @@ useHead({
         name="heroicons:face-frown"
         class="text-base-content/30 h-16 w-16"
       />
-      <p class="text-base-content/60">找不到此商品，可能已經下架</p>
+      <p class="text-base-content/80">找不到此商品，可能已經下架</p>
       <NuxtLink to="/" class="btn btn-primary btn-sm">回首頁</NuxtLink>
     </div>
 
@@ -447,7 +447,7 @@ useHead({
             </div>
             <button
               v-if="specs.length > 5"
-              class="border-base-300/70 text-base-content/70 hover:bg-base-200/50 flex w-full cursor-pointer items-center justify-center gap-1 border-t py-2 text-xs transition-colors"
+              class="border-base-300/70 text-base-content/80 hover:bg-base-200/50 flex w-full cursor-pointer items-center justify-center gap-1 border-t py-2 text-xs transition-colors"
               @click="specsExpanded = !specsExpanded"
             >
               <Icon
@@ -485,12 +485,11 @@ useHead({
 
           <!-- 熱門度 + 檢舉 -->
           <div class="flex items-center justify-between">
-            <div class="text-base-content/90 flex items-center gap-1.5 text-sm">
-              <Icon name="heroicons:fire" class="h-4 w-4 text-orange-400/60" />
+            <p class="text-base-content/80 text-sm">
               {{ product?.click_count }} 次點擊購買
-            </div>
+            </p>
             <button
-              class="text-base-content/40 hover:text-error flex items-center gap-1 text-xs transition-colors"
+              class="text-base-content/70 hover:text-error flex items-center gap-1 text-xs transition-colors"
               @click="openReport"
             >
               <Icon name="heroicons:flag" class="h-3.5 w-3.5" />
@@ -503,7 +502,6 @@ useHead({
       <!-- ── 商品描述 ── -->
       <div v-if="product?.description" class="mt-14">
         <div class="mb-6 flex items-center gap-3">
-          <div class="bg-primary h-5 w-1 rounded-full" />
           <h2 class="text-lg font-semibold">商品說明</h2>
         </div>
         <ExternalLinkGuard>

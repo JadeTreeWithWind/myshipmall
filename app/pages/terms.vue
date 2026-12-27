@@ -68,7 +68,7 @@ useHead({
     </div>
 
     <!-- ── 最後更新 ── -->
-    <p class="text-base-content/50 mt-8 text-center text-xs">
+    <p class="text-base-content/80 mt-8 text-center text-xs">
       最後更新：{{ TERMS_LAST_UPDATED }}
     </p>
 

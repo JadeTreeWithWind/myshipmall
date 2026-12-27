@@ -64,7 +64,7 @@ useHead({
       <h1 class="text-base-content mb-3 text-3xl font-semibold">
         加到主畫面吧！
       </h1>
-      <p class="text-base-content/70 text-base leading-relaxed">
+      <p class="text-base-content/80 text-base leading-relaxed">
         {{ DESC }}
       </p>
     </div>
@@ -82,7 +82,7 @@ useHead({
           />
           <div>
             <p class="text-base-content font-medium">加到主畫面</p>
-            <p class="text-base-content/60 text-sm">安裝一下，以後就像 App</p>
+            <p class="text-base-content/80 text-sm">安裝一下，以後就像 App</p>
           </div>
         </div>
         <div class="flex shrink-0 gap-2">
@@ -120,7 +120,7 @@ useHead({
         <p class="text-base-content mb-1 text-base font-semibold">
           {{ f.title }}
         </p>
-        <p class="text-base-content/60 text-sm leading-relaxed">{{ f.desc }}</p>
+        <p class="text-base-content/80 text-sm leading-relaxed">{{ f.desc }}</p>
       </div>
     </div>
 
@@ -164,7 +164,7 @@ useHead({
             </li>
           </ol>
           <p
-            class="bg-base-200 text-base-content/60 mt-4 rounded-xl px-4 py-3 text-xs leading-relaxed"
+            class="bg-base-200 text-base-content/80 mt-4 rounded-xl px-4 py-3 text-xs leading-relaxed"
           >
             <Icon
               name="heroicons:information-circle"

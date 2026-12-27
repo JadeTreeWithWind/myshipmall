@@ -66,7 +66,7 @@ onMounted(() => {
         name="heroicons:lock-closed"
         class="text-base-content/20 h-12 w-12"
       />
-      <p class="text-base-content/70 text-sm">
+      <p class="text-base-content/80 text-sm">
         登入可查看之前的訊息和管理員的回覆
       </p>
       <button class="btn btn-primary" @click="signIn">使用 Google 登入</button>
@@ -86,7 +86,7 @@ onMounted(() => {
       class="border-base-300/40 flex flex-col items-center gap-3 rounded-2xl border py-32 text-center"
     >
       <Icon name="heroicons:inbox" class="text-base-content/20 h-12 w-12" />
-      <p class="text-base-content/60 text-sm">目前沒有訊息</p>
+      <p class="text-base-content/80 text-sm">目前沒有訊息</p>
     </div>
 
     <!-- 手機一次只顯示列表或內容，桌面左右並排 -->
@@ -127,10 +127,10 @@ onMounted(() => {
                 }}
               </span>
             </span>
-            <span class="text-base-content/70 mt-0.5 block truncate text-sm">
+            <span class="text-base-content/80 mt-0.5 block truncate text-sm">
               {{ m.message }}
             </span>
-            <span class="text-base-content/60 mt-1.5 block text-xs">
+            <span class="text-base-content/80 mt-1.5 block text-xs">
               {{ formatDateTime(m.created_at) }}
             </span>
           </button>
@@ -149,7 +149,7 @@ onMounted(() => {
             name="heroicons:chat-bubble-left-right"
             class="text-base-content/20 text-3xl"
           />
-          <p class="text-base-content/60 text-xl">選擇一則訊息查看</p>
+          <p class="text-base-content/80 text-xl">選擇一則訊息查看</p>
         </div>
 
         <template v-else>
@@ -167,7 +167,7 @@ onMounted(() => {
               <h2 class="text-base-content truncate text-lg font-semibold">
                 {{ selected.subject }}
               </h2>
-              <p class="text-base-content/60 mt-1 text-xs">
+              <p class="text-base-content/80 mt-1 text-xs">
                 {{ formatDateTime(selected.created_at) }}
                 <template v-if="selected.anonymous">
                   · 未登入時以你的 Email 留下
@@ -189,7 +189,7 @@ onMounted(() => {
               <p class="text-base-content text-sm font-semibold">管理員回覆</p>
               <p
                 v-if="selected.replied_at"
-                class="text-base-content/70 mt-0.5 text-xs"
+                class="text-base-content/80 mt-0.5 text-xs"
               >
                 {{ formatDateTime(selected.replied_at) }}
               </p>
@@ -199,7 +199,7 @@ onMounted(() => {
                 {{ selected.reply }}
               </p>
             </div>
-            <p v-else class="text-base-content/60 mt-6 text-sm">
+            <p v-else class="text-base-content/80 mt-6 text-sm">
               管理員還沒回覆
             </p>
           </div>

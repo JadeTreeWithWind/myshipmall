@@ -13,7 +13,7 @@ const { unreadReplies, loadMessages } = useMessages();
 const SCROLL_UP_THRESHOLD = 60;
 
 // 響應式狀態/變數
-const { isDark, syncTheme, toggleTheme } = useTheme();
+const { theme, syncTheme } = useTheme();
 const searchQ = ref("");
 const { contactOpen, contactForm, restoreContactDraft, clearContactDraft } =
   useContact();
@@ -128,6 +128,13 @@ watch(
 const { initInstallPrompt } = usePwaInstall();
 
 useHead({
+  // 瀏覽器與 App 的狀態列跟著主題走
+  meta: [
+    {
+      name: "theme-color",
+      content: () => theme.value.color,
+    },
+  ],
   titleTemplate: (title) =>
     title ? `${title} | 賣貨便商城` : "賣貨便商城 — 賣貨便商品瀏覽平台",
   link: [
@@ -153,11 +160,11 @@ onUnmounted(() => {
 
 <template>
   <div
-    class="relative mb-8 flex min-h-screen flex-col overflow-x-hidden sm:mb-0"
+    class="bg-page relative flex min-h-screen flex-col overflow-x-hidden pb-8 sm:pb-0"
   >
     <!-- ── Navbar ── -->
     <nav
-      class="bg-base-100 border-base-300/60 fixed top-0 z-50 w-full backdrop-blur-xs transition-transform duration-300"
+      class="bg-header text-header-content fixed top-0 z-50 w-full transition-transform duration-300"
       :class="
         navVisible ? 'translate-y-0' : '-translate-y-full sm:translate-y-0'
       "
@@ -168,7 +175,7 @@ onUnmounted(() => {
         <!-- Logo -->
         <button
           v-if="route.path !== '/'"
-          class="btn btn-ghost btn-sm btn-square text-xl sm:hidden"
+          class="btn btn-ghost btn-sm btn-square text-header-content hover:text-base-content text-xl sm:hidden"
           aria-label="返回上一頁"
           @click="goBack"
         >
@@ -179,31 +186,22 @@ onUnmounted(() => {
           :class="route.path !== '/' ? 'hidden sm:flex' : 'flex'"
           class="shrink-0 cursor-pointer items-center gap-2"
         >
-          <Icon
-            name="heroicons:shopping-bag"
-            class="text-primary text-[20px]"
-          />
-          <span class="text-base-content font-semibold tracking-wide sm:text-xl"
-            >賣貨便商城</span
-          >
+          <span class="text-lg font-bold sm:text-2xl">賣貨便商城</span>
         </NuxtLink>
 
-        <!-- 搜尋框（桌面） -->
-        <div
-          class="mx-4 flex flex-1"
-          :class="route.path === '/' ? 'hidden' : 'flex'"
-        >
+        <!-- 搜尋框 -->
+        <div class="ml-3 flex flex-1 sm:mx-4">
           <form class="relative w-full" @submit.prevent="handleSearch">
             <Icon
               name="heroicons:magnifying-glass"
-              class="text-base-content/40 pointer-events-none absolute top-1/2 left-3 z-1 h-6 w-6 -translate-y-1/2"
+              class="text-base-content/70 pointer-events-none absolute top-1/2 left-4 z-1 h-5 w-5 -translate-y-1/2"
             />
             <input
               v-model="searchQ"
               type="search"
               aria-label="搜尋商品名稱、商城"
-              placeholder="搜尋商品名稱、商城..."
-              class="input input-bordered input-primary bg-base-100 h-10 w-full rounded-lg pr-3 pl-9 text-sm transition-colors"
+              placeholder="搜尋商品或賣場"
+              class="input bg-page text-base-content h-10 w-full rounded-full border-transparent pr-4 pl-11 text-sm transition-colors sm:h-11"
             />
           </form>
         </div>
@@ -211,46 +209,29 @@ onUnmounted(() => {
         <!-- 右側 -->
         <div class="flex items-center gap-0.5">
           <!-- 主題切換 -->
-          <div class="hidden sm:flex">
-            <label
-              class="swap btn btn-circle btn-ghost btn-sm swap-rotate cursor-pointer"
+          <div class="dropdown dropdown-end hidden sm:block">
+            <!-- 不用 button：Safari 點按鈕不會取得焦點，選單會打不開 -->
+            <div
+              tabindex="0"
+              role="button"
+              aria-label="切換主題"
+              class="btn btn-ghost btn-sm btn-circle text-header-content hover:text-base-content"
             >
-              <!-- this hidden checkbox controls the state -->
-              <input
-                type="checkbox"
-                aria-label="切換主題"
-                :title="isDark ? '切換亮色' : '切換暗色'"
-                :checked="isDark"
-                @change="toggleTheme"
-              />
-
-              <!-- sun icon -->
-              <svg
-                class="swap-on h-5 w-5 fill-current"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Zm0,9A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z"
-                />
-              </svg>
-
-              <!-- moon icon -->
-              <svg
-                class="swap-off h-5 w-5 fill-current"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z"
-                />
-              </svg>
-            </label>
+              <Icon name="heroicons:swatch" class="text-xl" />
+            </div>
+            <div
+              tabindex="-1"
+              class="dropdown-content bg-base-100 border-base-300 z-50 mt-3 rounded-2xl border p-2 shadow-lg"
+            >
+              <ThemePicker />
+            </div>
           </div>
 
           <!-- 桌面導覽 -->
 
-          <NuxtLink to="/import" class="btn btn-primary ml-1 hidden sm:flex"
+          <NuxtLink
+            to="/import"
+            class="btn bg-base-100 text-primary ml-1 hidden rounded-full border-0 sm:flex"
             >匯入賣場</NuxtLink
           >
 
@@ -264,7 +245,7 @@ onUnmounted(() => {
               tabindex="0"
               role="button"
               aria-label="開啟選單"
-              class="btn btn-ghost btn-sm btn-circle avatar cursor-pointer"
+              class="btn btn-ghost btn-sm btn-circle avatar text-header-content hover:text-base-content cursor-pointer"
             >
               <div
                 class="flex w-7 items-center justify-center overflow-hidden rounded-full"
@@ -291,7 +272,7 @@ onUnmounted(() => {
             </label>
             <ul
               tabindex="0"
-              class="menu dropdown-content bg-base-100 border-base-300/50 z-50 mt-2 w-52 rounded-xl border p-2 shadow-lg"
+              class="menu dropdown-content text-base-content bg-base-100 border-base-300/50 z-50 mt-2 w-52 rounded-xl border p-2 shadow-lg"
               @click="closeDropdown"
             >
               <li
@@ -387,7 +368,7 @@ onUnmounted(() => {
 
     <!-- ── 手機底部導航列 ── -->
     <nav
-      class="border-base-200 bg-base-200 fixed bottom-0 left-0 z-99 flex w-full items-center justify-around border-t pb-2 shadow-xl [view-transition-name:bottom-nav] sm:hidden"
+      class="border-base-300 bg-base-100 fixed bottom-0 left-0 z-99 flex w-full items-center justify-around border-t pb-2 shadow-xl [view-transition-name:bottom-nav] sm:hidden"
     >
       <NuxtLink
         v-for="item in BOTTOM_NAV_ITEMS"
@@ -395,7 +376,7 @@ onUnmounted(() => {
         :to="item.path"
         class="flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-lg font-semibold transition-colors"
         :class="
-          route.path === item.path ? 'text-primary' : 'text-base-content/60'
+          route.path === item.path ? 'text-primary' : 'text-base-content/80'
         "
       >
         <span class="relative flex">
@@ -410,7 +391,7 @@ onUnmounted(() => {
     </nav>
 
     <!-- ── 頁面內容 ── -->
-    <main class="mt-14 flex-1 pb-16 sm:pb-0">
+    <main class="mt-14 flex-1 pb-16 sm:mt-20 sm:pb-0">
       <slot />
     </main>
 
@@ -457,10 +438,10 @@ onUnmounted(() => {
                 class="flex flex-col gap-2.5"
                 @submit.prevent="submitContact"
               >
-                <p v-if="user" class="text-base-content/70 text-sm">
+                <p v-if="user" class="text-base-content/80 text-sm">
                   以 {{ user.email }} 送出，回覆會出現在「我的訊息」
                 </p>
-                <p v-else class="text-base-content/70 text-sm">
+                <p v-else class="text-base-content/80 text-sm">
                   <button
                     type="button"
                     class="link link-primary"
@@ -613,10 +594,10 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="border-base-300/40 mt-8 border-t pt-6">
-          <p class="text-base-content/70 text-center text-xs">
+          <p class="text-base-content/80 text-center text-xs">
             © {{ new Date().getFullYear() }} All rights reserved.
           </p>
-          <p class="text-base-content/70 mt-2 text-center text-xs">
+          <p class="text-base-content/80 mt-2 text-center text-xs">
             Made with ♥ by TJ
           </p>
         </div>

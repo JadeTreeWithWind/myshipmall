@@ -34,7 +34,7 @@ useHead({
         {{ error.statusCode }}
       </p>
       <h1 class="mb-3 text-2xl font-bold">{{ title }}</h1>
-      <p class="text-base-content/60 mb-8 max-w-sm">{{ desc }}</p>
+      <p class="text-base-content/80 mb-8 max-w-sm">{{ desc }}</p>
       <div class="flex gap-3">
         <button class="btn btn-ghost" @click="router.back()">
           <Icon name="heroicons:arrow-left" class="h-4 w-4" />

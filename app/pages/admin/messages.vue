@@ -228,7 +228,7 @@ async function handleRefresh() {
         class="border-base-300/40 flex flex-col items-center gap-3 rounded-2xl border py-32 text-center"
       >
         <Icon name="heroicons:inbox" class="text-base-content/20 h-12 w-12" />
-        <p class="text-base-content/40 text-sm">目前沒有訊息</p>
+        <p class="text-base-content/70 text-sm">目前沒有訊息</p>
       </div>
 
       <!-- 手機一次只顯示列表或內容，桌面左右並排 -->
@@ -246,7 +246,7 @@ async function handleRefresh() {
             <label class="input flex items-center gap-2">
               <Icon
                 name="heroicons:magnifying-glass"
-                class="text-base-content/40 h-3.5 w-3.5 shrink-0"
+                class="text-base-content/70 h-3.5 w-3.5 shrink-0"
               />
               <input
                 v-model="subjectFilter"
@@ -256,7 +256,7 @@ async function handleRefresh() {
               />
               <button
                 v-if="subjectFilter"
-                class="text-base-content/40 hover:text-base-content cursor-pointer transition-colors"
+                class="text-base-content/70 hover:text-base-content cursor-pointer transition-colors"
                 @click="subjectFilter = ''"
               >
                 <Icon name="heroicons:x-mark" class="h-3.5 w-3.5" />
@@ -312,13 +312,13 @@ async function handleRefresh() {
                       class="mt-0.5 block truncate text-sm leading-5"
                       :class="
                         m.is_read
-                          ? 'text-base-content/55'
+                          ? 'text-base-content/80'
                           : 'text-base-content/80 font-medium'
                       "
                     >
                       {{ m.subject }}
                     </span>
-                    <span class="text-base-content/45 mt-1.5 block text-xs">
+                    <span class="text-base-content/70 mt-1.5 block text-xs">
                       {{ formatDateTime(m.created_at) }}
                       <template v-if="m.reply">· 已回覆</template>
                     </span>
@@ -334,7 +334,7 @@ async function handleRefresh() {
 
           <!-- 列表底部計數 -->
           <div class="border-base-300/25 border-t px-4 py-2">
-            <p class="text-base-content/50 text-xs">
+            <p class="text-base-content/80 text-xs">
               {{ filteredMessages.length }} 則
               <template v-if="subjectFilter"
                 >（共 {{ messages?.length }} 則）</template
@@ -357,7 +357,7 @@ async function handleRefresh() {
               name="heroicons:chat-bubble-left-right"
               class="text-base-content/12 text-3xl"
             />
-            <p class="text-base-content/50 text-xl">選擇一則訊息查看</p>
+            <p class="text-base-content/80 text-xl">選擇一則訊息查看</p>
           </div>
 
           <!-- 詳細內容 -->
@@ -385,14 +385,14 @@ async function handleRefresh() {
                   <span class="text-base-content/85 text-sm font-medium">{{
                     selected.name
                   }}</span>
-                  <span class="text-base-content/40 text-sm">·</span>
+                  <span class="text-base-content/70 text-sm">·</span>
                   <a
                     :href="`mailto:${selected.email}`"
-                    class="text-base-content/65 hover:text-primary text-sm transition-colors"
+                    class="text-base-content/80 hover:text-primary text-sm transition-colors"
                     >{{ selected.email }}</a
                   >
                 </div>
-                <p class="text-base-content/50 mt-1 text-xs">
+                <p class="text-base-content/80 mt-1 text-xs">
                   {{ formatDateTime(selected.created_at) }}
                 </p>
               </div>
@@ -426,7 +426,7 @@ async function handleRefresh() {
               class="border-base-300/40 flex flex-col gap-3 border-t px-6 py-3.5"
               @submit.prevent="sendReply"
             >
-              <p v-if="!selected.user_id" class="text-base-content/70 text-xs">
+              <p v-if="!selected.user_id" class="text-base-content/80 text-xs">
                 對方留言時未登入，要用同一個 Email
                 登入才看得到站內回覆，建議也用 Email 回覆。
               </p>
@@ -459,7 +459,7 @@ async function handleRefresh() {
                 </a>
                 <span
                   v-if="selected.replied_at"
-                  class="text-base-content/60 text-xs"
+                  class="text-base-content/80 text-xs"
                 >
                   上次回覆：{{ formatDateTime(selected.replied_at) }}
                 </span>

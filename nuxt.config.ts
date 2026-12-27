@@ -14,9 +14,9 @@ export default defineNuxtConfig({
       meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         { name: "format-detection", content: "telephone=no" },
-        { name: "theme-color", content: "#000000" },
+        { name: "theme-color", content: "#1d7580" },
         { name: "apple-mobile-web-app-capable", content: "yes" },
-        { name: "apple-mobile-web-app-status-bar-style", content: "black" },
+        { name: "apple-mobile-web-app-status-bar-style", content: "default" },
         {
           name: "description",
           content:
@@ -30,7 +30,13 @@ export default defineNuxtConfig({
         { property: "og:site_name", content: "賣貨便商城" },
       ],
       link: [
-        { rel: "icon", type: "image/png", href: "/favicon.png" },
+        {
+          rel: "icon",
+          type: "image/png",
+          href: "/favicon.png",
+          sizes: "512x512",
+        },
+        { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
         { rel: "manifest", href: "/manifest.webmanifest" },
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
         {
@@ -70,7 +76,7 @@ export default defineNuxtConfig({
         // 🔹 首次繪製前決定主題，避免閃爍；字型用 script 載入才不會擋住畫面
         {
           innerHTML: `(function() {
-            const saved = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'halloween' : 'lofi');
+            const saved = localStorage.getItem('theme') || 'lofi';
             document.documentElement.setAttribute('data-theme', saved);
             const font = document.createElement('link');
             font.rel = 'stylesheet';
@@ -92,8 +98,8 @@ export default defineNuxtConfig({
       short_name: "賣貨便商城",
       description: "7-11 賣貨便商品搜尋與展示平台，快速找到賣貨便賣場商品。",
       lang: "zh-Hant",
-      theme_color: "#000000",
-      background_color: "#80D1CA",
+      theme_color: "#1d7580",
+      background_color: "#1d7580",
       display: "standalone",
       orientation: "portrait",
       start_url: "/",

@@ -155,7 +155,11 @@ useHead({
         :to="{ query: { ...route.query, category: c.value } }"
         replace
         class="btn btn-sm shrink-0 rounded-full"
-        :class="category?.value === c.value ? 'btn-primary' : 'btn-outline'"
+        :class="
+          category?.value === c.value
+            ? 'btn-primary'
+            : 'bg-base-200 border-transparent'
+        "
         :aria-current="category?.value === c.value ? 'true' : undefined"
       >
         {{ c.label }}
@@ -195,7 +199,7 @@ useHead({
     <!-- ── 商品列表 ── -->
     <div
       v-if="products.length"
-      class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5"
+      class="grid grid-cols-2 gap-x-2.5 gap-y-6 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 xl:grid-cols-5"
     >
       <ProductCard
         v-for="(p, index) in products"
@@ -208,7 +212,7 @@ useHead({
     <!-- 骨架載入中 -->
     <div
       v-else-if="loading"
-      class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5"
+      class="grid grid-cols-2 gap-x-2.5 gap-y-6 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 xl:grid-cols-5"
     >
       <SkeletonCard v-for="i in 10" :key="i" />
     </div>
@@ -221,7 +225,7 @@ useHead({
         <Icon
           name="heroicons:magnifying-glass"
           aria-hidden="true"
-          class="text-base-content/70 h-7 w-7"
+          class="text-base-content/80 h-7 w-7"
         />
       </div>
       <p class="text-base-content/90 mb-1 text-base">

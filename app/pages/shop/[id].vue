@@ -111,7 +111,7 @@ definePageMeta({ keepalive: { max: 5 } });
         name="heroicons:face-frown"
         class="text-base-content/30 h-16 w-16"
       />
-      <p class="text-base-content/60">找不到此商城</p>
+      <p class="text-base-content/80">找不到此商城</p>
       <NuxtLink to="/" class="btn btn-primary btn-sm">回首頁</NuxtLink>
     </div>
 
@@ -190,7 +190,6 @@ definePageMeta({ keepalive: { max: 5 } });
       <!-- ── 商品列表 ── -->
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="bg-primary h-5 w-1 rounded-full" />
           <h2 class="text-base-content text-xl font-semibold">商城商品</h2>
         </div>
         <select
@@ -206,7 +205,7 @@ definePageMeta({ keepalive: { max: 5 } });
 
       <div
         v-if="products.length"
-        class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5"
+        class="grid grid-cols-2 gap-x-2.5 gap-y-6 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 xl:grid-cols-5"
       >
         <ProductCard
           v-for="(p, index) in products"
@@ -218,7 +217,7 @@ definePageMeta({ keepalive: { max: 5 } });
 
       <div
         v-else-if="loading"
-        class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5"
+        class="grid grid-cols-2 gap-x-2.5 gap-y-6 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 xl:grid-cols-5"
       >
         <SkeletonCard v-for="i in 6" :key="i" />
       </div>
@@ -229,7 +228,7 @@ definePageMeta({ keepalive: { max: 5 } });
         >
           <Icon
             name="heroicons:shopping-bag"
-            class="text-base-content/70 h-7 w-7"
+            class="text-base-content/80 h-7 w-7"
           />
         </div>
         <p class="text-base-content text-lg">

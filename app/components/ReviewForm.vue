@@ -195,7 +195,7 @@ async function submit() {
       <!-- 錯誤訊息 OR 字數計數（互斥） -->
       <div class="flex items-center justify-between">
         <p v-if="errorMsg" class="text-error text-xs">{{ errorMsg }}</p>
-        <span v-else class="text-base-content/70 text-xs">
+        <span v-else class="text-base-content/80 text-xs">
           {{ content.length }} / 500
         </span>
       </div>

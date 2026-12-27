@@ -74,7 +74,7 @@ defineExpose({ refresh });
     <!-- 空狀態 -->
     <div
       v-else-if="!reviews.length"
-      class="bg-base-200 rounded-xl py-10 text-center text-sm opacity-50"
+      class="bg-base-200 rounded-xl py-10 text-center text-sm opacity-80"
     >
       尚無評論，成為第一個留下評論的人吧！
     </div>

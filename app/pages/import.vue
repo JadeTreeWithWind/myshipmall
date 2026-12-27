@@ -211,7 +211,7 @@ useHead({
 </script>
 
 <template>
-  <div class="bg-base-200/50 min-h-screen px-4 py-12">
+  <div class="min-h-screen px-4 py-12">
     <!-- Turnstile：平常看不到，需要使用者操作時才會出現 -->
     <div ref="turnstileContainer" class="flex justify-center" />
 
@@ -446,7 +446,6 @@ useHead({
       <!-- ══════════════ FAQ ══════════════ -->
       <section class="mt-8">
         <div class="mb-5 flex items-center gap-3">
-          <div class="bg-primary h-5 w-1 rounded-full" />
           <h2 class="text-xl font-semibold">常見問題</h2>
         </div>
         <div class="flex flex-col gap-2">

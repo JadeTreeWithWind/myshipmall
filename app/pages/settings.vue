@@ -3,9 +3,6 @@ const { user, signIn, signOut } = useAuth();
 const { isAdmin } = useAdminCheck();
 const { contactOpen } = useContact();
 const { unreadReplies } = useMessages();
-const { isDark, syncTheme, toggleTheme } = useTheme();
-
-onMounted(syncTheme);
 
 useHead({
   title: "設定",
@@ -39,7 +36,7 @@ useHead({
         <Icon
           v-else
           name="heroicons:user-circle"
-          class="text-base-content/40 h-14 w-14 text-5xl"
+          class="text-base-content/70 h-14 w-14 text-5xl"
         />
       </div>
       <div class="min-w-0 flex-1">
@@ -47,14 +44,14 @@ useHead({
           <p class="text-base-content truncate font-semibold">
             {{ user.user_metadata?.full_name ?? "使用者" }}
           </p>
-          <p class="text-base-content/60 truncate text-sm">{{ user.email }}</p>
+          <p class="text-base-content/80 truncate text-sm">{{ user.email }}</p>
           <span v-if="isAdmin" class="badge badge-primary badge-sm mt-1"
             >管理員</span
           >
         </template>
         <template v-else>
           <p class="text-base-content font-semibold">尚未登入</p>
-          <p class="text-base-content/60 text-sm">登入以使用完整功能</p>
+          <p class="text-base-content/80 text-sm">登入以使用完整功能</p>
         </template>
       </div>
     </div>
@@ -62,7 +59,7 @@ useHead({
     <!-- 功能 -->
     <section class="mb-4">
       <p
-        class="text-base-content/50 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
+        class="text-base-content/80 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
       >
         功能
       </p>
@@ -126,33 +123,17 @@ useHead({
     <!-- 外觀 -->
     <section class="mb-4">
       <p
-        class="text-base-content/50 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
+        class="text-base-content/80 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
       >
         外觀
       </p>
-      <ul class="bg-base-200 overflow-hidden rounded-2xl">
-        <li>
-          <label class="flex cursor-pointer items-center gap-3 px-4 py-3.5">
-            <Icon
-              name="heroicons:paint-brush"
-              class="text-primary h-5 w-5 shrink-0"
-            />
-            <span class="text-base-content flex-1">深色模式</span>
-            <input
-              type="checkbox"
-              class="toggle toggle-primary"
-              :checked="isDark"
-              @change="toggleTheme"
-            />
-          </label>
-        </li>
-      </ul>
+      <ThemePicker class="bg-base-200 rounded-2xl p-2" />
     </section>
 
     <!-- 管理員 -->
     <section v-if="isAdmin" class="mb-4">
       <p
-        class="text-base-content/50 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
+        class="text-base-content/80 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
       >
         管理員
       </p>
@@ -179,7 +160,7 @@ useHead({
     <!-- 關於 -->
     <section class="mb-4">
       <p
-        class="text-base-content/50 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
+        class="text-base-content/80 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
       >
         關於
       </p>
@@ -240,7 +221,7 @@ useHead({
     <!-- 帳號 -->
     <section class="mb-8">
       <p
-        class="text-base-content/50 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
+        class="text-base-content/80 mb-1 px-1 text-xs font-semibold tracking-wider uppercase"
       >
         帳號
       </p>
