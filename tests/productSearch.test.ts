@@ -6,7 +6,11 @@ import {
   PRODUCT_CARD_COLUMNS,
   toProductCard,
 } from "../server/utils/products.ts";
-import { requireUuid, toInt } from "../server/utils/validate.ts";
+import {
+  requireUuid,
+  toInt,
+  toSearchKeyword,
+} from "../server/utils/validate.ts";
 
 const SHOP_A = "11111111-1111-4111-8111-111111111111";
 const SHOP_B = "22222222-2222-4222-8222-222222222222";
@@ -54,6 +58,7 @@ Object.assign(globalThis, product, {
   toProductCard,
   requireUuid,
   toInt,
+  toSearchKeyword,
   serviceClient: fakeClient,
   createMemoryCache,
   defineEventHandler: (handler: unknown) => handler,

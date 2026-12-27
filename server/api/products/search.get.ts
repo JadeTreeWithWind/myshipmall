@@ -67,11 +67,7 @@ export default defineEventHandler(async (event) => {
   const sort = String(query.sort);
 
   const params: SearchParams = {
-    // 會影響 PostgREST 語法的字元換成 _（比對任一字元），原文仍找得到
-    keyword: String(query.q ?? "")
-      .trim()
-      .slice(0, 50)
-      .replace(/[%*,()"\\]/g, "_"),
+    keyword: toSearchKeyword(query.q),
     shopId: query.shop ? requireUuid(query.shop, "商城 ID") : undefined,
     // 不認得的分類當作沒選，快取的 key 才不會被亂塞
     category: CATEGORIES.find((c) => c.value === query.category)?.value,

@@ -183,7 +183,7 @@ useHead({
           type="checkbox"
           class="checkbox checkbox-primary checkbox-sm"
         />
-        只看特價
+        特價
       </label>
       <select
         v-model="sort"

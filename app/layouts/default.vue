@@ -14,7 +14,6 @@ const SCROLL_UP_THRESHOLD = 60;
 
 // 響應式狀態/變數
 const { theme, syncTheme } = useTheme();
-const searchQ = ref("");
 const { contactOpen, contactForm, restoreContactDraft, clearContactDraft } =
   useContact();
 const contactSending = ref(false);
@@ -31,11 +30,6 @@ function closeDropdown() {
 
 function goBack() {
   history.state?.back ? router.back() : router.push("/");
-}
-
-function handleSearch() {
-  if (!searchQ.value.trim()) return;
-  router.push({ path: "/search", query: { q: searchQ.value.trim() } });
 }
 
 async function submitContact() {
@@ -105,14 +99,6 @@ watch([contactOpen, user], () => {
     contactForm.value.name = user.value.user_metadata?.full_name ?? "";
   }
 });
-
-watch(
-  () => route.query.q,
-  (v) => {
-    searchQ.value = (v as string) || "";
-  },
-  { immediate: true },
-);
 
 watch(
   () => user.value?.id,
@@ -191,19 +177,7 @@ onUnmounted(() => {
 
         <!-- 搜尋框 -->
         <div class="ml-3 flex flex-1 sm:mx-4">
-          <form class="relative w-full" @submit.prevent="handleSearch">
-            <Icon
-              name="heroicons:magnifying-glass"
-              class="text-base-content/70 pointer-events-none absolute top-1/2 left-4 z-1 h-5 w-5 -translate-y-1/2"
-            />
-            <input
-              v-model="searchQ"
-              type="search"
-              aria-label="搜尋商品名稱、商城"
-              placeholder="搜尋商品或賣場"
-              class="input bg-page text-base-content h-10 w-full rounded-full border-transparent pr-4 pl-11 text-sm transition-colors sm:h-11"
-            />
-          </form>
+          <SearchBox />
         </div>
 
         <!-- 右側 -->
