@@ -19,12 +19,6 @@ const activeTab = ref<"ios" | "android">("android");
 const canInstall = computed(() => !!deferredPrompt.value && !isInstalled.value);
 
 // Functions
-function detectPlatform(): "ios" | "android" {
-  const ua = navigator.userAgent;
-  if (/iphone|ipad|ipod/i.test(ua)) return "ios";
-  return "android";
-}
-
 async function handleInstall() {
   isInstalling.value = true;
   await install();
@@ -35,7 +29,7 @@ async function handleInstall() {
 // Lifecycle
 onMounted(() => {
   isInstalled.value = window.matchMedia("(display-mode: standalone)").matches;
-  activeTab.value = detectPlatform();
+  activeTab.value = isIos() ? "ios" : "android";
 });
 
 useHead({

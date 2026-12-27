@@ -14,6 +14,7 @@ const SQL_FILES = [
   "07_contact_replies",
   "08_shelf",
   "09_advisor_fixes",
+  "10_push",
   // 再跑一次，確認可以重複執行
   "02_functions",
   "04_hardening",
@@ -22,6 +23,7 @@ const SQL_FILES = [
   "07_contact_replies",
   "08_shelf",
   "09_advisor_fixes",
+  "10_push",
 ];
 
 let db: PGlite;

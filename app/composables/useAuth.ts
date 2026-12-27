@@ -15,17 +15,27 @@ export function useAuth() {
   async function init(): Promise<() => void> {
     const {
       data: { session },
+      error,
     } = await supabase.auth.getSession();
     user.value = session?.user ?? null;
     ready.value = true;
+    // 有 error 可能只是沒網路，不算登出
+    if (!session && !error) stopPush();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       user.value = session?.user ?? null;
+      if (event === "SIGNED_OUT") stopPush();
     });
 
     return () => subscription.unsubscribe();
+  }
+
+  /** 登出後裝置可能換人用，不能再收到這個帳號的通知；在別處登出或過期也算 */
+  async function stopPush() {
+    const subscription = await getPushSubscription().catch(() => null);
+    await subscription?.unsubscribe().catch(() => {});
   }
 
   async function signIn() {
@@ -41,7 +51,8 @@ export function useAuth() {
   }
 
   async function signOut() {
-    await supabase.auth.signOut();
+    // 只登出這台；預設會連其他裝置一起登出，那邊的通知也會跟著關掉
+    await supabase.auth.signOut({ scope: "local" });
   }
 
   /** 取得 JWT token，用於 API 呼叫的 Authorization header */
