@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as product from "../shared/utils/product.ts";
+import { createMemoryCache } from "../server/utils/memoryCache.ts";
 import {
   PRODUCT_CARD_COLUMNS,
   toProductCard,
@@ -25,7 +26,15 @@ const fakeClient = () => ({
           error: null,
         }),
     };
-    for (const method of ["select", "eq", "order", "range", "or", "ilike"]) {
+    for (const method of [
+      "select",
+      "eq",
+      "order",
+      "range",
+      "or",
+      "ilike",
+      "limit",
+    ]) {
       query[method] = (...args: unknown[]) => {
         calls.push(`${method}:${args.join(",")}`);
         if (method === "eq" && args[0] === "shop_id") shopId = String(args[1]);
@@ -36,23 +45,6 @@ const fakeClient = () => ({
   },
 });
 
-// 和 Nitro 的 defineCachedFunction 一樣，依 getKey 與 shouldBypassCache 決定是否共用結果
-function fakeCached(
-  fn: (...args: unknown[]) => unknown,
-  options: {
-    getKey: (...args: unknown[]) => string;
-    shouldBypassCache: (...args: unknown[]) => boolean;
-  },
-) {
-  const cache = new Map<string, unknown>();
-  return async (...args: unknown[]) => {
-    if (options.shouldBypassCache(...args)) return fn(...args);
-    const key = options.getKey(...args);
-    if (!cache.has(key)) cache.set(key, await fn(...args));
-    return cache.get(key);
-  };
-}
-
 // Nuxt 會自動匯入這些；測試裡沒有 Nuxt，要自己放上去
 Object.assign(globalThis, product, {
   PRODUCT_CARD_COLUMNS,
@@ -60,7 +52,7 @@ Object.assign(globalThis, product, {
   requireUuid,
   toInt,
   serviceClient: fakeClient,
-  defineCachedFunction: fakeCached,
+  createMemoryCache,
   defineEventHandler: (handler: unknown) => handler,
   getQuery: (event: unknown) => event,
   setHeader: () => {},
@@ -81,6 +73,14 @@ test("商城列表：不會拿到全站或別家商城的快取", async () => {
   assert.equal((await search({ shop: SHOP_B }))[0]?.shop_id, SHOP_B);
   assert.equal((await search({}))[0]?.shop_id, "all");
   assert.equal(queries.length, 0, "全站第一頁要用快取");
+});
+
+test("關鍵字和後面的頁數：每次都重新查", async () => {
+  for (const query of [{ q: "蛋糕" }, { offset: "20" }]) {
+    await search(query);
+    await search(query);
+    assert.ok(queries.length > 0, JSON.stringify(query));
+  }
 });
 
 test("只列上架商品，排序固定，每頁筆數一致", async () => {
