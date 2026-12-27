@@ -18,13 +18,21 @@ const { data: newProducts, pending: newPending } = useShelf({ sort: "newest" });
 const {
   data: randomProducts,
   pending: randomPending,
-  shuffle: shuffleProducts,
-} = useRandom<ProductCardData>("/api/products/random", SHELF_SIZE);
+  reload: reloadProducts,
+} = useSectionData<ProductCardData[]>(
+  "/api/products/random",
+  { count: SHELF_SIZE },
+  { isClientOnly: true },
+);
 const {
   data: randomShops,
   pending: shopsPending,
-  shuffle: shuffleShops,
-} = useRandom<ShopCardData>("/api/shops/random", 6);
+  reload: reloadShops,
+} = useSectionData<ShopCardData[]>(
+  "/api/shops/random",
+  { count: 6 },
+  { isClientOnly: true },
+);
 
 const { data: categoryImages } =
   useFetch<Record<string, string[]>>("/api/categories");
@@ -64,26 +72,15 @@ const highlights = computed(() => [
 // 核心邏輯與函數
 /** 載入一排貨架的商品 */
 function useShelf(query: { sort: ProductSort; sale?: string }) {
-  return useFetch<ProductCardData[]>("/api/products/search", {
-    query: { ...query, offset: 0, limit: SHELF_SIZE },
+  return useSectionData<ProductCardData[]>("/api/products/search", {
+    ...query,
+    offset: 0,
+    limit: SHELF_SIZE,
   });
 }
 
-/** 載入隨機推薦。換一批不用 refresh：它失敗時會清空資料，整個區塊會消失 */
-function useRandom<T>(url: string, count: number) {
-  const { data, pending } = useFetch<T[]>(url, { query: { count } });
-
-  async function shuffle() {
-    try {
-      data.value = (await $fetch(url, {
-        query: { count },
-      })) as typeof data.value;
-    } catch {
-      useToast().error("換一批失敗，請稍後再試");
-    }
-  }
-
-  return { data, pending, shuffle };
+async function handleShuffle(reload: () => Promise<boolean>) {
+  if (!(await reload())) useToast().error("換一批失敗，請稍後再試");
 }
 
 // 生命週期鉤子
@@ -253,7 +250,10 @@ useHead({
         <h2 class="text-base-content text-xl font-bold sm:text-2xl">
           逛逛這些賣場
         </h2>
-        <ShuffleButton label="換一批賣場" @shuffle="shuffleShops" />
+        <ShuffleButton
+          label="換一批賣場"
+          @shuffle="handleShuffle(reloadShops)"
+        />
       </div>
       <ul
         class="-mx-4 flex [scrollbar-width:none] gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:px-0 lg:grid-cols-3"
@@ -289,7 +289,10 @@ useHead({
       :is-pending="randomPending"
     >
       <template #action>
-        <ShuffleButton label="換一批商品" @shuffle="shuffleProducts" />
+        <ShuffleButton
+          label="換一批商品"
+          @shuffle="handleShuffle(reloadProducts)"
+        />
       </template>
     </ProductShelf>
   </div>

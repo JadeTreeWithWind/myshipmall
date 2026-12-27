@@ -119,12 +119,30 @@ export default defineNuxtConfig({
       navigateFallback: undefined,
       cleanupOutdatedCaches: true,
       runtimeCaching: [
+        // 首頁先顯示瀏覽器存的那份，同時在背景更新，App 啟動才不用等伺服器。
+        // 存的商品太舊時，useSectionData 會在打開後換成最新的
+        // 登入與主題都在瀏覽器端決定，存的 HTML 沒有個人資料
+        {
+          urlPattern: ({ request, url, sameOrigin }) =>
+            sameOrigin &&
+            request.mode === "navigate" &&
+            url.pathname === "/" &&
+            !url.search,
+          handler: "StaleWhileRevalidate",
+          options: {
+            // 每次打包換名字：舊 HTML 指向的 JS、CSS 在更新後已被清掉，不能再用
+            // ponytail: 舊的快取不會主動刪，每次上線多留一份 HTML
+            cacheName: `home-${Date.now()}`,
+            expiration: { maxEntries: 1, maxAgeSeconds: 60 * 60 * 24 * 3 },
+          },
+        },
         {
           urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
           handler: "CacheFirst",
           options: {
             cacheName: "google-fonts",
-            expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            // 中文字型切成上百個小檔，上限太低會一直刪掉又重抓
+            expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 365 },
           },
         },
         {
