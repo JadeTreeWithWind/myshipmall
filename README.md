@@ -91,7 +91,7 @@
 | **快取 / Rate Limit** | Cloudflare Workers KV                   | Scrape 暫存（TTL 10 分鐘）+ IP 頻率限制 |
 | **防機器人**          | Cloudflare Turnstile                    | Invisible Mode，使用者無感              |
 | **部署**              | Cloudflare Pages + Workers              | 全球 CDN                                |
-| **PWA**               | @vite-pwa/nuxt                          | 支援安裝至裝置                          |
+| **PWA**               | @vite-pwa/nuxt                          | 支援安裝至裝置、管理員回覆的手機通知    |
 
 ---
 

@@ -57,6 +57,8 @@ onMounted(() => {
       </div>
     </div>
 
+    <PushToggle v-if="user" />
+
     <!-- 未登入 -->
     <div
       v-if="ready && !user"

@@ -199,10 +199,12 @@ export default defineNuxtConfig({
     supabaseSecretKey: "",
     turnstileSecretKey: "",
     adminEmail: "",
+    vapidPrivateKey: "", // 手機通知的金鑰，和下面的公鑰是一組
     public: {
       supabaseUrl: "",
       supabasePublishableKey: "",
       turnstileSiteKey: "",
+      vapidPublicKey: "", // 沒設定時不顯示通知功能
       siteUrl: "https://myshipmall.org",
     },
   },
