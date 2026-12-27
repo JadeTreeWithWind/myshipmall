@@ -3,8 +3,9 @@ defineProps<{ product: ProductCardData; isEager?: boolean }>();
 </script>
 
 <template>
-  <!-- 連結不能包連結：商品連結用 after 蓋滿整張卡，賣場連結疊在它上面 -->
-  <div class="group relative flex flex-col">
+  <!-- 連結不能包連結：商品連結用 after 蓋滿整張卡，賣場連結疊在它上面。
+       isolate 把這些層級關在卡片裡，才不會蓋住外面的按鈕 -->
+  <div class="group relative isolate flex flex-col">
     <!-- 商品圖片 -->
     <div
       class="bg-base-200 relative aspect-square shrink-0 overflow-hidden rounded-xl"

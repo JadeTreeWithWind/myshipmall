@@ -1,6 +1,10 @@
 <script setup lang="ts">
 // 外部引用
-import { BOTTOM_NAV_ITEMS, CONTACT_SUBJECTS } from "~/constants/text";
+import {
+  BOTTOM_NAV_ITEMS,
+  CONTACT_SUBJECTS,
+  SALE_PATH,
+} from "~/constants/text";
 
 const route = useRoute();
 const router = useRouter();
@@ -25,9 +29,20 @@ let lastScrollY = 0;
 let scrollUpAccum = 0;
 let scrollRafId: number | null = null;
 
+// 計算屬性
+/** 底部導覽目前在哪一格；熱門和特價同一頁，靠網址參數分辨 */
+const activeNav = computed(() =>
+  route.path === "/search" && route.query.sale === "1" ? SALE_PATH : route.path,
+);
+
 // 核心邏輯與函數
 function closeDropdown() {
   (document.activeElement as HTMLElement)?.blur();
+}
+
+/** 熱門和特價是同一頁，換網址參數時 Nuxt 不會捲回頂端 */
+function handleNavClick(path: string) {
+  if (path.split("?")[0] === route.path) window.scrollTo(0, 0);
 }
 
 function goBack() {
@@ -351,19 +366,44 @@ onUnmounted(() => {
 
     <!-- ── 手機底部導航列 ── -->
     <nav
-      class="border-base-300 bg-base-100 fixed bottom-0 left-0 z-99 flex w-full items-center justify-around border-t pb-2 shadow-xl [view-transition-name:bottom-nav] sm:hidden"
+      aria-label="主要導覽"
+      class="border-base-300 bg-base-100 fixed bottom-0 left-0 z-99 flex w-full items-end justify-around border-t pb-2 shadow-xl [view-transition-name:bottom-nav] sm:hidden"
     >
       <NuxtLink
         v-for="item in BOTTOM_NAV_ITEMS"
         :key="item.path"
         :to="item.path"
-        class="flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-lg font-semibold transition-colors"
+        class="flex flex-1 flex-col items-center gap-0.5 py-2 text-2xl font-semibold whitespace-nowrap transition-colors"
         :class="
-          route.path === item.path ? 'text-primary' : 'text-base-content/80'
+          activeNav !== item.path
+            ? 'text-base-content/80'
+            : item.path === SALE_PATH
+              ? 'text-error'
+              : 'text-primary'
         "
+        :aria-current="activeNav === item.path ? 'page' : undefined"
+        @click="handleNavClick(item.path)"
       >
-        <span class="relative flex">
-          <Icon :name="item.icon" />
+        <!-- 特價是主打，做成凸起的圓鈕 -->
+        <span
+          v-if="item.path === SALE_PATH"
+          class="bg-error text-error-content ring-base-100 -mt-7 flex size-12 items-center justify-center rounded-full shadow-lg ring-4"
+        >
+          <Icon :name="item.activeIcon" />
+        </span>
+        <span v-else class="relative flex">
+          <span
+            v-if="item.path === '/settings' && user?.user_metadata?.avatar_url"
+            class="size-6 overflow-hidden rounded-full"
+          >
+            <FallbackImage :sources="[user.user_metadata.avatar_url]" alt="">
+              <Icon :name="item.activeIcon" class="text-base-content/80" />
+            </FallbackImage>
+          </span>
+          <Icon
+            v-else
+            :name="activeNav === item.path ? item.activeIcon : item.icon"
+          />
           <span
             v-if="item.path === '/settings' && unreadReplies"
             class="bg-error absolute -top-0.5 -right-1 h-2 w-2 rounded-full"
