@@ -320,7 +320,7 @@ async function handleRefresh() {
                   <span class="block min-w-0 flex-1">
                     <span class="flex items-center gap-1.5">
                       <span
-                        class="text-base-content truncate text-[15px] leading-5"
+                        class="text-base-content truncate text-sm leading-5"
                         :class="m.is_read ? 'font-normal' : 'font-semibold'"
                         >{{ m.name }}</span
                       >

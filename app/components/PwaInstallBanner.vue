@@ -3,7 +3,7 @@
     <Transition name="slide-up">
       <div
         v-if="showInstallBanner"
-        class="border-base-300 bg-base-100 fixed right-4 bottom-20 left-4 z-[200] flex items-center justify-between gap-3 rounded-xl border p-4 shadow-lg sm:right-4 sm:bottom-4 sm:left-auto sm:max-w-sm"
+        class="border-base-300 bg-base-100 fixed right-4 bottom-24 left-4 z-[200] flex items-center justify-between gap-3 rounded-xl border p-4 shadow-lg sm:right-4 sm:bottom-4 sm:left-auto sm:max-w-sm"
       >
         <div class="flex items-center gap-3">
           <img

@@ -16,6 +16,26 @@ const hasMoreLeft = ref(false);
 const hasMoreRight = ref(false);
 let scrollRafId: number | null = null;
 
+const arrows = computed(
+  () =>
+    [
+      {
+        direction: -1,
+        label: "往前",
+        icon: "heroicons:chevron-left",
+        position: "-left-4",
+        isEnabled: hasMoreLeft.value,
+      },
+      {
+        direction: 1,
+        label: "往後",
+        icon: "heroicons:chevron-right",
+        position: "-right-4",
+        isEnabled: hasMoreRight.value,
+      },
+    ] as const,
+);
+
 function updateArrows() {
   const list = listRef.value;
   if (!list) return;
@@ -116,24 +136,24 @@ onUnmounted(() => {
           </template>
         </ul>
 
-        <!-- 手機用手指滑，不需要箭頭 -->
+        <!-- 手機用手指滑，不需要箭頭。
+             到底時只變淡不消失，否則連點的下一下會點到底下的商品；
+             daisyUI 會讓 aria-disabled 的按鈕被點穿，用 pointer-events-auto 蓋掉 -->
         <button
-          v-show="hasMoreLeft"
+          v-for="arrow in arrows"
+          v-show="hasMoreLeft || hasMoreRight"
+          :key="arrow.label"
           type="button"
-          class="btn btn-circle bg-base-100 absolute top-1/3 -left-4 hidden border-0 shadow-md sm:flex"
-          :aria-label="`${title}：往前`"
-          @click="handlePageClick(-1)"
+          class="btn btn-circle bg-base-100 pointer-events-auto absolute top-1/3 hidden border-0 shadow-md sm:flex"
+          :class="[
+            arrow.position,
+            { 'text-base-content/30 cursor-default': !arrow.isEnabled },
+          ]"
+          :aria-disabled="!arrow.isEnabled"
+          :aria-label="`${title}：${arrow.label}`"
+          @click="handlePageClick(arrow.direction)"
         >
-          <Icon name="heroicons:chevron-left" class="h-5 w-5" />
-        </button>
-        <button
-          v-show="hasMoreRight"
-          type="button"
-          class="btn btn-circle bg-base-100 absolute top-1/3 -right-4 hidden border-0 shadow-md sm:flex"
-          :aria-label="`${title}：往後`"
-          @click="handlePageClick(1)"
-        >
-          <Icon name="heroicons:chevron-right" class="h-5 w-5" />
+          <Icon :name="arrow.icon" class="h-5 w-5" />
         </button>
       </div>
     </div>

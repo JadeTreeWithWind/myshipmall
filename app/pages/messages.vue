@@ -114,7 +114,7 @@ onMounted(() => {
           >
             <span class="flex items-center justify-between gap-2">
               <span
-                class="text-base-content truncate text-[15px]"
+                class="text-base-content truncate text-sm"
                 :class="isUnreadReply(m) ? 'font-semibold' : 'font-normal'"
                 >{{ m.subject }}</span
               >

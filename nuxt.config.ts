@@ -103,8 +103,11 @@ export default defineNuxtConfig({
       short_name: "賣貨便商城",
       description: "7-11 賣貨便商品搜尋與展示平台，快速找到賣貨便賣場商品。",
       lang: "zh-Hant",
-      theme_color: "#1d7580",
-      background_color: "#1d7580",
+      // Android 用這兩個顏色畫 App 最底下的手勢列，只能固定一色，網頁換主題改不到。
+      // theme_color 不給，手勢列就跟著手機的深淺色；要明寫 undefined，否則套件會補預設的綠色。
+      // 舊版 Chrome 改用 background_color，白色才接得上底部導覽列。上方狀態列由 theme-color meta 決定
+      theme_color: undefined,
+      background_color: "#ffffff",
       display: "standalone",
       orientation: "portrait",
       start_url: "/",

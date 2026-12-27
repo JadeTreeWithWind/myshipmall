@@ -165,6 +165,7 @@ onUnmounted(() => clearTimeout(debounceTimer));
       name="heroicons:magnifying-glass"
       class="text-base-content/70 pointer-events-none absolute top-1/2 left-4 z-1 h-5 w-5 -translate-y-1/2"
     />
+    <!-- 觸控裝置聚焦時字級要有 16px，否則 iPhone 會放大整個畫面 -->
     <input
       ref="input"
       v-model="keyword"
@@ -179,7 +180,7 @@ onUnmounted(() => clearTimeout(debounceTimer));
         activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
       "
       placeholder="搜尋商品或賣場"
-      class="input bg-page text-base-content h-10 w-full rounded-full border-transparent pr-4 pl-11 text-sm transition-colors sm:h-11"
+      class="input bg-page text-base-content h-10 w-full rounded-full border-transparent pr-4 pl-11 text-sm transition-colors sm:h-11 pointer-coarse:focus:text-base"
       @focus="handleFocus"
       @input="handleInput"
       @keydown.down="handleArrow($event, 1)"

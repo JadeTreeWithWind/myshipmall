@@ -5,11 +5,41 @@
 
 // ─── 全域 / Layout ───────────────────────────────────────────
 
+/** 特價商品列表；底部導覽的主打 */
+export const SALE_PATH = "/search?sale=1";
+
+// 圖示名要寫完整，用字串拼的打包時掃不到
 export const BOTTOM_NAV_ITEMS = [
-  { path: "/", icon: "heroicons:home", label: "首頁" },
-  { path: "/search", icon: "heroicons:fire", label: "熱門" },
-  { path: "/import", icon: "heroicons:arrow-down-tray", label: "匯入" },
-  { path: "/settings", icon: "heroicons:cog-6-tooth", label: "設定" },
+  {
+    path: "/",
+    icon: "heroicons:home",
+    activeIcon: "heroicons:home-solid",
+    label: "首頁",
+  },
+  {
+    path: "/search",
+    icon: "heroicons:fire",
+    activeIcon: "heroicons:fire-solid",
+    label: "熱門",
+  },
+  {
+    path: SALE_PATH,
+    icon: "heroicons:tag",
+    activeIcon: "heroicons:tag-solid",
+    label: "特價",
+  },
+  {
+    path: "/import",
+    icon: "heroicons:building-storefront",
+    activeIcon: "heroicons:building-storefront-solid",
+    label: "匯入賣場",
+  },
+  {
+    path: "/settings",
+    icon: "heroicons:user-circle",
+    activeIcon: "heroicons:user-circle-solid",
+    label: "我的",
+  },
 ] as const;
 
 export const CONTACT_SUBJECTS = [

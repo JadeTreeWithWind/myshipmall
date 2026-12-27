@@ -1,19 +1,25 @@
 <script setup lang="ts">
-const { user, signIn, signOut } = useAuth();
+const { user, ready, signIn, signOut } = useAuth();
 const { isAdmin } = useAdminCheck();
 const { contactOpen } = useContact();
 const { unreadReplies } = useMessages();
 
 useHead({
-  title: "設定",
+  title: "我的",
   meta: [{ name: "robots", content: "noindex" }],
 });
 </script>
 
 <template>
   <div class="mx-auto min-h-dvh max-w-lg px-4 py-6">
-    <!-- 使用者資訊卡 -->
-    <div class="bg-base-200 mb-6 flex items-center gap-4 rounded-2xl p-4">
+    <!-- 使用者資訊卡；未登入時整張可點，還沒確認登入狀態前點了不動作 -->
+    <component
+      :is="user ? 'div' : 'button'"
+      :type="user ? undefined : 'button'"
+      class="bg-base-200 mb-6 flex w-full items-center gap-4 rounded-2xl p-4 text-left"
+      :class="{ 'active:bg-base-300/50 cursor-pointer': !user }"
+      @click="ready && !user && signIn()"
+    >
       <div
         class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full"
       >
@@ -51,10 +57,15 @@ useHead({
         </template>
         <template v-else>
           <p class="text-base-content font-semibold">尚未登入</p>
-          <p class="text-base-content/80 text-sm">登入以使用完整功能</p>
+          <p class="text-base-content/80 text-sm">使用 Google 登入</p>
         </template>
       </div>
-    </div>
+      <span
+        v-if="!user"
+        class="bg-primary text-primary-content shrink-0 rounded-full px-4 py-2 text-sm font-semibold"
+        >登入</span
+      >
+    </component>
 
     <!-- 功能 -->
     <section class="mb-4">

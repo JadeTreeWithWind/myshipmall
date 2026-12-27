@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 外部引用
-import { HOME_DESC } from "~/constants/text";
+import { HOME_DESC, SALE_PATH } from "~/constants/text";
 
 // 常量宣告
 const SHELF_SIZE = 10;
@@ -114,7 +114,7 @@ useHead({
       >
         <div class="relative z-1 max-w-[55%]">
           <h1
-            class="text-base-content text-[clamp(1rem,5.6vw,1.25rem)] leading-tight font-bold whitespace-nowrap sm:text-3xl md:text-4xl xl:text-5xl xl:leading-tight"
+            class="text-base-content text-[clamp(1rem,5vw,1.25rem)] leading-tight font-bold whitespace-nowrap sm:text-3xl md:text-4xl xl:text-5xl xl:leading-tight"
           >
             賣貨便的好物，<br />一次逛完
           </h1>
@@ -210,7 +210,7 @@ useHead({
 
     <ProductShelf
       title="特價中"
-      to="/search?sale=1"
+      :to="SALE_PATH"
       :products="saleProducts"
       :is-pending="salePending"
       is-eager
