@@ -45,6 +45,7 @@
 | 關於     | `/about`          | 網站理念、功能介紹、Q&A               |
 | 條款     | `/terms`          | 服務條款與免責聲明                    |
 | 設定     | `/settings`       | 主題、登入、選單（手機用）            |
+| 我的訊息 | `/messages`       | 自己的聯絡訊息與管理員回覆（需登入）  |
 | 安裝 App | `/pwa`            | PWA 安裝教學                          |
 | 管理     | `/admin/messages` | 聯絡訊息（限管理員）                  |
 
@@ -83,7 +84,7 @@
 | **UI**                | Tailwind CSS v4 + DaisyUI               | Mobile First，深淺主題切換              |
 | **後端**              | Nuxt Server Routes → Cloudflare Workers | `/server/api/` 自動部署為 Workers       |
 | **資料庫**            | Supabase (PostgreSQL)                   | 資料儲存 + Auth + pg_trgm               |
-| **身份驗證**          | Supabase Auth（Google OAuth）           | 僅用於評論功能                          |
+| **身份驗證**          | Supabase Auth（Google OAuth）           | 評論與我的訊息                          |
 | **HTML 解析**         | node-html-parser                        | 抓取賣貨便賣場頁面                      |
 | **搜尋**              | PostgreSQL Trigram                      | 中文模糊搜尋                            |
 | **快取 / Rate Limit** | Cloudflare Workers KV                   | Scrape 暫存（TTL 10 分鐘）+ IP 頻率限制 |
@@ -147,7 +148,7 @@ pnpm dev
 pnpm test               # 需要 Node 24 以上；資料庫用 PGlite 在本機模擬
 ```
 
-- **資料庫**：在 Supabase SQL Editor 依序執行 `supabase/01` 到 `06`（可重複執行 02、04、05、06）
+- **資料庫**：在 Supabase SQL Editor 依序執行 `supabase/01` 到 `07`（可重複執行 02、04、05、06、07）
 - **KV**：`wrangler.toml` 綁定 `SCRAPE_CACHE`、`RATE_LIMIT`
 - **部署**：`pnpm build` 後 `npx wrangler pages deploy dist`，環境變數設在 Cloudflare Pages
 - **安全標頭**：`nuxt.config.ts` 的 `routeRules`；CSP 在 `server/plugins/security.ts`，要加外部服務（script、iframe、API）時記得放行

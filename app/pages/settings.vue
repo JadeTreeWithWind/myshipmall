@@ -2,6 +2,7 @@
 const { user, signIn, signOut } = useAuth();
 const { isAdmin } = useAdminCheck();
 const { contactOpen } = useContact();
+const { unreadReplies } = useMessages();
 const { isDark, syncTheme, toggleTheme } = useTheme();
 
 onMounted(syncTheme);
@@ -99,6 +100,25 @@ useHead({
               class="text-base-content/30 h-4 w-4"
             />
           </button>
+        </li>
+        <li>
+          <NuxtLink
+            to="/messages"
+            class="active:bg-base-300/50 flex items-center gap-3 px-4 py-3.5 transition-colors"
+          >
+            <Icon
+              name="heroicons:inbox"
+              class="text-primary h-5 w-5 shrink-0"
+            />
+            <span class="text-base-content flex-1">我的訊息</span>
+            <span v-if="unreadReplies" class="badge badge-error badge-sm">
+              {{ unreadReplies }}<span class="sr-only"> 則新回覆</span>
+            </span>
+            <Icon
+              name="heroicons:chevron-right"
+              class="text-base-content/30 h-4 w-4"
+            />
+          </NuxtLink>
         </li>
       </ul>
     </section>

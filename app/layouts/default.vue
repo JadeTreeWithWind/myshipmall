@@ -5,8 +5,9 @@ import { BOTTOM_NAV_ITEMS, CONTACT_SUBJECTS } from "~/constants/text";
 const route = useRoute();
 const router = useRouter();
 const config = useRuntimeConfig();
-const { user, signIn, signOut } = useAuth();
+const { user, signIn, signOut, getToken } = useAuth();
 const { isAdmin, checkAdmin } = useAdminCheck();
+const { unreadReplies, loadMessages } = useMessages();
 
 // 常量宣告
 const SCROLL_UP_THRESHOLD = 60;
@@ -14,7 +15,8 @@ const SCROLL_UP_THRESHOLD = 60;
 // 響應式狀態/變數
 const { isDark, syncTheme, toggleTheme } = useTheme();
 const searchQ = ref("");
-const { contactOpen, contactForm } = useContact();
+const { contactOpen, contactForm, restoreContactDraft, clearContactDraft } =
+  useContact();
 const contactSending = ref(false);
 const contactSent = ref(false);
 const navVisible = ref(true);
@@ -39,7 +41,7 @@ function handleSearch() {
 async function submitContact() {
   if (
     !contactForm.value.name.trim() ||
-    !contactForm.value.email.trim() ||
+    (!user.value && !contactForm.value.email.trim()) ||
     !contactForm.value.message.trim()
   )
     return;
@@ -48,8 +50,13 @@ async function submitContact() {
     await $fetch("/api/contact", {
       method: "POST",
       body: { ...contactForm.value },
+      headers: user.value
+        ? { authorization: `Bearer ${await getToken()}` }
+        : undefined,
     });
+    if (user.value) loadMessages();
     contactSent.value = true;
+    clearContactDraft();
     contactForm.value.name = "";
     contactForm.value.email = "";
     contactForm.value.message = "";
@@ -92,6 +99,13 @@ watch(contactOpen, (open) => {
   if (open) contactSent.value = false;
 });
 
+// 已登入時先帶入名稱，仍可修改
+watch([contactOpen, user], () => {
+  if (contactOpen.value && user.value && !contactForm.value.name) {
+    contactForm.value.name = user.value.user_metadata?.full_name ?? "";
+  }
+});
+
 watch(
   () => route.query.q,
   (v) => {
@@ -105,6 +119,7 @@ watch(
   (id) => {
     if (id) checkAdmin();
     else isAdmin.value = false;
+    loadMessages();
   },
   { immediate: true },
 );
@@ -126,6 +141,7 @@ useHead({
 onMounted(() => {
   initInstallPrompt();
   syncTheme();
+  restoreContactDraft();
   window.addEventListener("scroll", handleScroll, { passive: true });
 });
 
@@ -239,7 +255,11 @@ onUnmounted(() => {
           >
 
           <!-- 漢堡選單 -->
-          <div class="dropdown dropdown-end ml-1 hidden lg:block">
+          <div class="dropdown dropdown-end relative ml-1 hidden lg:block">
+            <span
+              v-if="unreadReplies"
+              class="bg-error pointer-events-none absolute top-0 right-0 z-1 h-2.5 w-2.5 rounded-full"
+            />
             <label
               tabindex="0"
               role="button"
@@ -279,6 +299,18 @@ onUnmounted(() => {
                 class="menu-title text-base-content/90 truncate px-3 py-2"
               >
                 {{ user.user_metadata?.full_name ?? user.email }}
+              </li>
+              <li v-if="user">
+                <NuxtLink to="/messages" class="rounded-lg text-base">
+                  <Icon
+                    name="heroicons:inbox"
+                    class="text-base-content/90 text-xl"
+                  />
+                  我的訊息
+                  <span v-if="unreadReplies" class="badge badge-error badge-sm">
+                    {{ unreadReplies }}<span class="sr-only"> 則新回覆</span>
+                  </span>
+                </NuxtLink>
               </li>
               <li v-if="isAdmin">
                 <NuxtLink to="/admin/messages" class="rounded-lg text-base">
@@ -366,7 +398,13 @@ onUnmounted(() => {
           route.path === item.path ? 'text-primary' : 'text-base-content/60'
         "
       >
-        <Icon :name="item.icon" />
+        <span class="relative flex">
+          <Icon :name="item.icon" />
+          <span
+            v-if="item.path === '/settings' && unreadReplies"
+            class="bg-error absolute -top-0.5 -right-1 h-2 w-2 rounded-full"
+          />
+        </span>
         <span class="text-xs">{{ item.label }}</span>
       </NuxtLink>
     </nav>
@@ -419,6 +457,18 @@ onUnmounted(() => {
                 class="flex flex-col gap-2.5"
                 @submit.prevent="submitContact"
               >
+                <p v-if="user" class="text-base-content/70 text-sm">
+                  以 {{ user.email }} 送出，回覆會出現在「我的訊息」
+                </p>
+                <p v-else class="text-base-content/70 text-sm">
+                  <button
+                    type="button"
+                    class="link link-primary"
+                    @click="signIn"
+                  >
+                    登入</button
+                  >可查看之前的訊息和管理員的回覆（需為相同 Email）
+                </p>
                 <input
                   v-model="contactForm.name"
                   type="text"
@@ -429,6 +479,7 @@ onUnmounted(() => {
                   class="input input-lg input-bordered w-full"
                 />
                 <input
+                  v-if="!user"
                   v-model="contactForm.email"
                   type="email"
                   placeholder="電子郵件"
@@ -481,7 +532,19 @@ onUnmounted(() => {
                 <p class="text-base-content text-lg font-medium">
                   訊息已送出，謝謝！
                 </p>
-                <button class="btn btn-primary" @click="contactOpen = false">
+                <NuxtLink
+                  v-if="user"
+                  to="/messages"
+                  class="btn btn-primary"
+                  @click="contactOpen = false"
+                >
+                  查看我的訊息
+                </NuxtLink>
+                <button
+                  class="btn"
+                  :class="user ? 'btn-ghost' : 'btn-primary'"
+                  @click="contactOpen = false"
+                >
                   關閉
                 </button>
               </div>
@@ -526,6 +589,11 @@ onUnmounted(() => {
               >
                 * 聯絡我
               </button>
+              <NuxtLink
+                to="/messages"
+                class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
+                >* 我的訊息</NuxtLink
+              >
             </div>
             <div class="flex w-1/2 flex-col gap-2 text-sm sm:w-auto">
               <div class="title text-base-content/90 text-lg font-semibold">

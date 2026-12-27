@@ -11,11 +11,13 @@ const SQL_FILES = [
   "04_hardening",
   "05_ip_cleanup",
   "06_shop_refresh",
+  "07_contact_replies",
   // 再跑一次，確認可以重複執行
   "02_functions",
   "04_hardening",
   "05_ip_cleanup",
   "06_shop_refresh",
+  "07_contact_replies",
 ];
 
 let db: PGlite;
