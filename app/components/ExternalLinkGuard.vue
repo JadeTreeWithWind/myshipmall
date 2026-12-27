@@ -40,7 +40,7 @@ function close() {
     <slot />
   </div>
 
-  <dialog ref="dialogRef" class="modal">
+  <dialog ref="dialogRef" class="modal" aria-labelledby="external-link-title">
     <div class="modal-box border-primary/50 w-full max-w-lg border">
       <div class="flex items-start gap-3">
         <div
@@ -49,9 +49,14 @@ function close() {
           🔗
         </div>
         <div class="min-w-0 flex-1">
-          <h3 class="text-base font-semibold sm:text-lg">離開前確認一下</h3>
+          <h3
+            id="external-link-title"
+            class="text-base font-semibold sm:text-lg"
+          >
+            離開前確認一下
+          </h3>
           <p
-            class="text-base-content/70 mt-1 text-sm leading-relaxed sm:text-base"
+            class="text-base-content/80 mt-1 text-sm leading-relaxed sm:text-base"
           >
             你即將前往一個外部網站，請確認該網址安全：
           </p>

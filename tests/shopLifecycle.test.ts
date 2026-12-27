@@ -11,11 +11,17 @@ const SQL_FILES = [
   "04_hardening",
   "05_ip_cleanup",
   "06_shop_refresh",
+  "07_contact_replies",
+  "08_shelf",
+  "09_advisor_fixes",
   // 再跑一次，確認可以重複執行
   "02_functions",
   "04_hardening",
   "05_ip_cleanup",
   "06_shop_refresh",
+  "07_contact_replies",
+  "08_shelf",
+  "09_advisor_fixes",
 ];
 
 let db: PGlite;
@@ -26,7 +32,9 @@ before(async () => {
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
     CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY);
-    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS 'SELECT NULL::uuid';
+    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS
+      'SELECT nullif(current_setting(''test.uid'', true), '''')::uuid';
+    GRANT USAGE ON SCHEMA auth TO authenticated;
     CREATE SCHEMA cron; CREATE TABLE cron.job (jobname text PRIMARY KEY, schedule text, command text);
     CREATE FUNCTION cron.schedule(a text, b text, c text) RETURNS bigint LANGUAGE sql AS
       'INSERT INTO cron.job VALUES (a, b, c) ON CONFLICT (jobname)
@@ -41,7 +49,7 @@ before(async () => {
     );
   }
   await db.exec(`
-    GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon, authenticated;
     GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;`);
 });
 after(() => db.close());
@@ -61,7 +69,10 @@ async function rows<T>(sql: string, params: unknown[] = []) {
 }
 
 /** 以 server（service_role）身分執行，順便確認權限足夠 */
-async function asRole<T>(role: "service_role" | "anon", sql: string) {
+async function asRole<T>(
+  role: "service_role" | "anon" | "authenticated",
+  sql: string,
+) {
   await db.exec(`SET ROLE ${role}`);
   try {
     return await rows<T>(sql);
@@ -219,14 +230,14 @@ test("關閉後又打得開但沒商品：刪除倒數歸零", async () => {
 
 // ─── 排程領取 ─────────────────────────────────────────────────────────────────
 
-test("領取：20 分鐘最多 1 家，剛匯入別家不會擋住排程", async () => {
+test("領取：每 15 分鐘的排程都領得到，更頻繁則擋下", async () => {
   await db.exec("UPDATE shops SET checked_at = NULL");
   await importShop("B");
   assert.equal(await claim(), "A");
 
   await db.exec("UPDATE shops SET checked_at = NULL");
   assert.equal(await claim(), undefined);
-  await passTime("21 minutes");
+  await passTime("14 minutes"); // 排程每 15 分鐘一次，留 1 分鐘誤差
   assert.ok(await claim());
 });
 
@@ -268,6 +279,35 @@ test("會改資料的函式只有 server 能呼叫", async () => {
   }
 });
 
+test("評論：訪客不能直接讀資料表，登入者只讀得到自己的", async () => {
+  const [me, other] = ["1", "2"].map(
+    (n) => `${n.repeat(8)}-0000-0000-0000-000000000000`,
+  );
+  await db.exec(`
+    INSERT INTO auth.users VALUES ('${me}'), ('${other}');
+    INSERT INTO reviews (product_id, user_id, rating, content)
+    SELECT p.id, u.id, 5, 'ok' FROM products p, auth.users u
+    WHERE p.external_id = 'A-1';
+    SET test.uid = '${me}';`);
+  const sql = "SELECT user_id FROM reviews";
+  assert.deepEqual(await asRole("anon", sql), []);
+  assert.deepEqual(await asRole("authenticated", sql), [{ user_id: me }]);
+});
+
+test("規格和圖片：商品下架後，訪客也讀不到", async () => {
+  await db.exec(`INSERT INTO product_images (product_id, url, ordering)
+    SELECT id, 'x', 0 FROM products`);
+  const count = async (table: string) =>
+    (await asRole("anon", `SELECT 1 FROM ${table}`)).length;
+  for (const table of ["product_specs", "product_images"]) {
+    assert.equal(await count(table), 2, table);
+  }
+  await db.exec("UPDATE products SET status = 0 WHERE external_id = 'A-1'");
+  for (const table of ["product_specs", "product_images"]) {
+    assert.equal(await count(table), 1, table);
+  }
+});
+
 test("重抓內容沒變時，不會打亂「最新」排序", async () => {
   const updatedAt = async () =>
     (
@@ -281,4 +321,127 @@ test("重抓內容沒變時，不會打亂「最新」排序", async () => {
   await db.exec("UPDATE products SET min_price = 5");
   await importShop("A");
   assert.notEqual(await updatedAt(), 2020);
+});
+
+// ─── 貨架 ─────────────────────────────────────────────────────────────────────
+
+/** 匯入一件商品，回傳貨架相關欄位 */
+async function shelf(name: string, specs: object[], shop = "A") {
+  const products = [{ external_id: `${shop}-1`, name, specs, images: [] }];
+  await rows("SELECT upsert_shop_with_products($1::jsonb)", [
+    JSON.stringify({ external_id: shop, name: shop, products }),
+  ]);
+  return (
+    await rows<Record<string, unknown>>(
+      `SELECT category, on_sale, min_price, max_price FROM products WHERE external_id = '${shop}-1'`,
+    )
+  )[0]!;
+}
+
+test("分類：看商品名稱，贈品和包材費分開，看不出來才看商城", async () => {
+  const category = async (name: string, price = 100) =>
+    (await shelf(name, [{ price }])).category;
+  assert.equal(await category("藍莓乳酪蛋糕"), "sweets");
+  assert.equal(await category("無骨牛小排"), "food");
+  assert.equal(await category("925 銀戒指"), "jewelry");
+  assert.equal(await category("包材費（必須下單）", 10), "addon");
+  assert.equal(await category("客製化專區（勿隨意下單）"), "addon");
+  assert.equal(await category("加購 送禮紙袋"), "addon");
+  assert.equal(await category("客制下單區"), "addon");
+  assert.equal(await category("王小明專屬賣場"), "addon");
+  assert.equal(await category("插畫集（上架中，請勿下單）"), "addon");
+  assert.equal(await category("插畫集 ※未成年請勿下單"), "anime");
+  assert.equal(await category("永生花花束（可客製色系）"), "craft");
+  assert.equal(await category("限量插畫集（含包材費）", 410), "anime");
+  assert.equal(await category("蛋糕", 0), "addon");
+  assert.equal(await category("暖陽"), "other");
+  await db.exec("UPDATE shops SET name = '織珠時光' WHERE external_id = 'A'");
+  await db.exec("UPDATE products SET name = name WHERE external_id = 'A-1'");
+  assert.equal(
+    (
+      await rows<{ c: string }>(
+        "SELECT category c FROM products WHERE external_id = 'A-1'",
+      )
+    )[0]!.c,
+    "jewelry",
+  );
+});
+
+test("價格：不算 0 元規格，用特價後的價格", async () => {
+  assert.deepEqual(
+    await shelf("蛋糕", [
+      { price: 0 },
+      { price: 300, sale_price: 200 },
+      { price: 250 },
+    ]),
+    { category: "sweets", on_sale: true, min_price: 200, max_price: 250 },
+  );
+  assert.equal((await shelf("蛋糕", [{ price: 250 }])).on_sale, false);
+});
+
+test("最新上架：改價重抓不會變成新商品", async () => {
+  await db.exec("UPDATE products SET created_at = '2020-01-01'");
+  await shelf("A-1", [{ price: 999 }]);
+  const [row] = await rows<{ y: number }>(
+    "SELECT extract(year FROM created_at)::int y FROM products WHERE external_id = 'A-1'",
+  );
+  assert.equal(row!.y, 2020);
+});
+
+test("熱門：最近的 1 次點擊，贏過 60 天前的 3 次，輸給 5 次", async () => {
+  // 30 天減半：60 天前的 3 次剩 0.75 次，5 次剩 1.25 次
+  const click = (shop: string) =>
+    asRole(
+      "service_role",
+      `SELECT increment_click_count((SELECT id FROM products WHERE external_id = '${shop}-1'))`,
+    );
+  const hottest = async (oldClicks: number) => {
+    await db.exec("UPDATE products SET click_count = 0, hot_score = 0");
+    for (let i = 0; i < oldClicks; i++) await click("A");
+    await db.exec(
+      "UPDATE products SET hot_score = hot_score - 60 * ln(2) / 30 WHERE hot_score > 0",
+    );
+    await click("B");
+    return (
+      await rows<{ e: string }>(
+        "SELECT external_id e FROM products ORDER BY hot_score DESC LIMIT 1",
+      )
+    )[0]!.e;
+  };
+  assert.equal(await hottest(3), "B-1");
+  assert.equal(await hottest(5), "A-1");
+});
+
+test("補舊資料：依點擊時間算熱門與上架時間，點擊紀錄清掉後重跑不變", async () => {
+  const runShelf = () =>
+    db.exec(
+      readFileSync(
+        new URL("../supabase/08_shelf.sql", import.meta.url),
+        "utf8",
+      ),
+    );
+  const shelfState = () =>
+    rows<{ e: string; score: number; y: number }>(
+      `SELECT external_id e, round(hot_score::numeric, 6)::float score, extract(year FROM created_at)::int y
+       FROM products ORDER BY hot_score DESC`,
+    );
+  // A：很久以前 3 次；B：最近 1 次
+  await db.exec(`
+    INSERT INTO purchase_clicks (product_id, ip, clicked_at)
+      SELECT id, 'x', '2020-06-01' FROM products, generate_series(1, 3) WHERE external_id = 'A-1';
+    INSERT INTO purchase_clicks (product_id, ip)
+      SELECT id, 'x' FROM products WHERE external_id = 'B-1';
+    UPDATE products SET click_count = CASE external_id WHEN 'A-1' THEN 3 ELSE 1 END;
+    UPDATE products SET hot_score = 0;`);
+  await runShelf();
+  const before = await shelfState();
+  assert.deepEqual(
+    before.map((row) => row.e),
+    ["B-1", "A-1"],
+  );
+  assert.equal(before[1]!.y, 2020);
+
+  await db.exec("DELETE FROM purchase_clicks");
+  await runShelf();
+  assert.deepEqual(await shelfState(), before);
 });

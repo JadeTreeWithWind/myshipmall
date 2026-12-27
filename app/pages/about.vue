@@ -66,7 +66,6 @@ useHead({
     <!-- ── 功能介紹 ── -->
     <section class="mb-12">
       <div class="mb-5 flex items-center gap-3">
-        <div class="bg-primary h-5 w-1 rounded-full" />
         <h2 class="text-xl font-semibold">核心功能</h2>
       </div>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -95,7 +94,6 @@ useHead({
     <!-- ── 使用流程 ── -->
     <section class="mb-12">
       <div class="mb-5 flex items-center gap-3">
-        <div class="bg-primary h-5 w-1 rounded-full" />
         <h2 class="text-xl font-semibold">怎麼使用？</h2>
       </div>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -131,7 +129,7 @@ useHead({
                   {{ s.title }}
                 </p>
                 <p
-                  class="text-base-content/70 text-sm leading-relaxed sm:text-base"
+                  class="text-base-content/80 text-sm leading-relaxed sm:text-base"
                 >
                   {{ s.desc }}
                 </p>
@@ -171,7 +169,7 @@ useHead({
                   {{ s.title }}
                 </p>
                 <p
-                  class="text-base-content/70 text-sm leading-relaxed sm:text-base"
+                  class="text-base-content/80 text-sm leading-relaxed sm:text-base"
                 >
                   {{ s.desc }}
                 </p>
@@ -185,7 +183,6 @@ useHead({
     <!-- ── FAQ ── -->
     <section class="mb-12">
       <div class="mb-5 flex items-center gap-3">
-        <div class="bg-primary h-5 w-1 rounded-full" />
         <h2 class="text-xl font-semibold">常見問題</h2>
       </div>
       <div class="flex flex-col gap-2">
@@ -194,7 +191,7 @@ useHead({
           :key="faq.q"
           class="collapse-arrow bg-base-100 border-base-300/70 collapse rounded-xl border"
         >
-          <input type="checkbox" />
+          <input type="checkbox" :aria-label="faq.q" />
           <div class="collapse-title py-4 text-sm font-medium sm:text-base">
             {{ faq.q }}
           </div>
@@ -216,7 +213,7 @@ useHead({
       <h2 class="text-base-content/90 mb-2 text-sm font-semibold sm:text-base">
         免責聲明
       </h2>
-      <p class="text-base-content/70 text-sm leading-relaxed sm:text-base">
+      <p class="text-base-content/80 text-sm leading-relaxed sm:text-base">
         賣貨便商城是非官方獨立平台，與統一超商或賣貨便官方完全無關。商品資訊由使用者自行匯入，本站不保證資料的即時性與完整性。所有購買行為皆在賣貨便官方平台進行，本站不承擔任何交易相關責任。
       </p>
       <NuxtLink

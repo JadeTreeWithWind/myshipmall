@@ -32,6 +32,17 @@ export function requireUuid(value: unknown, label: string) {
 }
 
 /**
+ * 搜尋關鍵字：會影響 PostgREST 語法的字元換成 _（比對任一字元），原文仍找得到
+ * @param value 使用者輸入
+ * @returns 可以安全放進 ilike 的文字，最多 50 字
+ */
+export const toSearchKeyword = (value: unknown) =>
+  String(value ?? "")
+    .trim()
+    .slice(0, 50)
+    .replace(/[%*,()"\\]/g, "_");
+
+/**
  * query 數字：無效時用預設值，並夾在 min～max 之間
  * @param value 使用者輸入
  * @param fallback 預設值

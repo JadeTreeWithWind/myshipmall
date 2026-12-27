@@ -1,5 +1,5 @@
 export const PRODUCT_CARD_COLUMNS =
-  "id, name, main_image, min_price, max_price, click_count, updated_at, shops!inner(id, name)";
+  "id, name, main_image, min_price, max_price, on_sale, shops!inner(id, name)";
 
 /**
  * 把 join 出來的 shops 攤平成商品卡片格式

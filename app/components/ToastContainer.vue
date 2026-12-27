@@ -4,20 +4,16 @@ const { toasts, remove } = useToast();
 const alertClass = {
   success: "alert-success",
   error: "alert-error",
-  info: "alert-info",
-  warning: "alert-warning",
 };
 
 const iconName = {
   success: "heroicons:check-circle",
   error: "heroicons:x-circle",
-  info: "heroicons:information-circle",
-  warning: "heroicons:exclamation-triangle",
 };
 </script>
 
 <template>
-  <div class="toast toast-top toast-end z-[100] gap-2">
+  <div class="toast toast-top toast-end z-[100] gap-2" role="status">
     <TransitionGroup name="toast">
       <div
         v-for="t in toasts"

@@ -14,9 +14,9 @@ export default defineNuxtConfig({
       meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         { name: "format-detection", content: "telephone=no" },
-        { name: "theme-color", content: "#000000" },
+        { name: "theme-color", content: "#1d7580" },
         { name: "apple-mobile-web-app-capable", content: "yes" },
-        { name: "apple-mobile-web-app-status-bar-style", content: "black" },
+        { name: "apple-mobile-web-app-status-bar-style", content: "default" },
         {
           name: "description",
           content:
@@ -30,9 +30,19 @@ export default defineNuxtConfig({
         { property: "og:site_name", content: "賣貨便商城" },
       ],
       link: [
-        { rel: "icon", type: "image/png", href: "/favicon.png" },
+        {
+          rel: "icon",
+          type: "image/png",
+          href: "/favicon.png",
+          sizes: "512x512",
+        },
+        { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
         { rel: "manifest", href: "/manifest.webmanifest" },
-        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        {
+          rel: "preconnect",
+          href: "https://fonts.googleapis.com",
+          crossorigin: "",
+        },
         {
           rel: "preconnect",
           href: "https://fonts.gstatic.com",
@@ -70,10 +80,11 @@ export default defineNuxtConfig({
         // 🔹 首次繪製前決定主題，避免閃爍；字型用 script 載入才不會擋住畫面
         {
           innerHTML: `(function() {
-            const saved = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'halloween' : 'lofi');
+            const saved = localStorage.getItem('theme') || 'lofi';
             document.documentElement.setAttribute('data-theme', saved);
             const font = document.createElement('link');
             font.rel = 'stylesheet';
+            font.crossOrigin = 'anonymous'; // 沒有它，Service Worker 不會存這份 CSS
             font.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap';
             document.head.appendChild(font);
           })()`,
@@ -92,8 +103,8 @@ export default defineNuxtConfig({
       short_name: "賣貨便商城",
       description: "7-11 賣貨便商品搜尋與展示平台，快速找到賣貨便賣場商品。",
       lang: "zh-Hant",
-      theme_color: "#000000",
-      background_color: "#80D1CA",
+      theme_color: "#1d7580",
+      background_color: "#1d7580",
       display: "standalone",
       orientation: "portrait",
       start_url: "/",
@@ -113,12 +124,30 @@ export default defineNuxtConfig({
       navigateFallback: undefined,
       cleanupOutdatedCaches: true,
       runtimeCaching: [
+        // 首頁先顯示瀏覽器存的那份，同時在背景更新，App 啟動才不用等伺服器。
+        // 存的商品太舊時，useSectionData 會在打開後換成最新的
+        // 登入與主題都在瀏覽器端決定，存的 HTML 沒有個人資料
+        {
+          urlPattern: ({ request, url, sameOrigin }) =>
+            sameOrigin &&
+            request.mode === "navigate" &&
+            url.pathname === "/" &&
+            !url.search,
+          handler: "StaleWhileRevalidate",
+          options: {
+            // 每次打包換名字：舊 HTML 指向的 JS、CSS 在更新後已被清掉，不能再用
+            // ponytail: 舊的快取不會主動刪，每次上線多留一份 HTML
+            cacheName: `home-${Date.now()}`,
+            expiration: { maxEntries: 1, maxAgeSeconds: 60 * 60 * 24 * 3 },
+          },
+        },
         {
           urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
           handler: "CacheFirst",
           options: {
             cacheName: "google-fonts",
-            expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            // 中文字型切成上百個小檔，上限太低會一直刪掉又重抓
+            expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 365 },
           },
         },
         {
@@ -139,8 +168,10 @@ export default defineNuxtConfig({
   },
   icon: {
     // 把用到的圖示打包進網站，不在執行時去外部抓（Cloudflare 上逾時會 500）
-    // 預設不掃 .ts，但 constants/text.ts 裡有圖示名
-    clientBundle: { scan: { globInclude: ["app/**/*.{vue,ts}"] } },
+    // 預設不掃 .ts，但 constants/text.ts 和 shared/utils/product.ts 裡有圖示名
+    clientBundle: {
+      scan: { globInclude: ["app/**/*.{vue,ts}", "shared/**/*.ts"] },
+    },
   },
   // 安全標頭；HTML 的 Content-Security-Policy 在 server/plugins/security.ts
   routeRules: {
@@ -152,8 +183,11 @@ export default defineNuxtConfig({
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
         "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+        "Cross-Origin-Resource-Policy": "same-origin",
       },
     },
+    // 含訪客個資，任何地方都不能存
+    "/api/admin/**": { headers: { "Cache-Control": "no-store" } },
   },
   nitro: {
     preset: "cloudflare-pages",

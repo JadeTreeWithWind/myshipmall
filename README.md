@@ -26,7 +26,7 @@
 - 📦 **獨立商品頁面** - 每件商品擁有專屬頁面，含規格、圖片、評論與購買按鈕
 - 🚀 **一鍵匯入** - 貼上賣貨便網址即可自動抓取並建立完整商城展示頁
 - ⭐ **評論系統** - 透過 Google 登入留下星評與文字評論
-- 🔥 **熱門排序** - 依購買點擊數自動排序，讓熱賣商品自然曝光
+- 🔥 **熱門排序** - 依購買點擊自動排序，越近期的點擊份量越重
 - 🌐 **全球部署** - Cloudflare Pages + Workers，低延遲全球 CDN
 
 ---
@@ -35,23 +35,25 @@
 
 ### 🗂️ 頁面規劃
 
-| 頁面     | 路由              | 說明                                  |
-| -------- | ----------------- | ------------------------------------- |
-| 首頁     | `/`               | 搜尋框 + 熱門商品列表                 |
-| 搜尋結果 | `/search`         | Trigram 模糊搜尋 + 排序               |
-| 商城頁   | `/shop/[id]`      | 商城資訊 + 該商城商品列表             |
-| 商品詳細 | `/product/[id]`   | 商品資訊、規格、圖片、評論 + 購買按鈕 |
-| 商城匯入 | `/import`         | 輸入賣貨便網址 → 預覽 → 確認匯入      |
-| 關於     | `/about`          | 網站理念、功能介紹、Q&A               |
-| 條款     | `/terms`          | 服務條款與免責聲明                    |
-| 設定     | `/settings`       | 主題、登入、選單（手機用）            |
-| 安裝 App | `/pwa`            | PWA 安裝教學                          |
-| 管理     | `/admin/messages` | 聯絡訊息（限管理員）                  |
+| 頁面     | 路由            | 說明                                  |
+| -------- | --------------- | ------------------------------------- |
+| 首頁     | `/`             | 分類、商品貨架、隨機推薦賣場          |
+| 搜尋結果 | `/search`       | Trigram 模糊搜尋 + 排序               |
+| 商城頁   | `/shop/[id]`    | 商城資訊 + 該商城商品列表             |
+| 商品詳細 | `/product/[id]` | 商品資訊、規格、圖片、評論 + 購買按鈕 |
+| 商城匯入 | `/import`       | 輸入賣貨便網址 → 預覽 → 確認匯入      |
+| 關於     | `/about`        | 網站理念、功能介紹、Q&A               |
+| 條款     | `/terms`        | 服務條款與免責聲明                    |
+| 設定     | `/settings`     | 主題、登入、選單（手機用）            |
+| 我的訊息 | `/messages`     | 自己的聯絡訊息與管理員回覆（需登入）  |
+| 安裝 App | `/pwa`          | PWA 安裝教學                          |
 
 ### 🔍 搜尋與排序
 
 - **搜尋範圍**：商品名稱（主力）+ 商城名稱（輔助）
-- **排序選項**：熱門程度（預設）、價格低到高 / 高到低、更新時間
+- **排序選項**：熱門程度（預設）、最新上架、價格低到高 / 高到低
+- **分類**：匯入時依商品名稱的關鍵字自動分類，規則在 `supabase/08_shelf.sql`
+- **篩選**：價格範圍、只看特價
 - **搜尋引擎**：PostgreSQL Trigram GIN 索引，中文無需斷詞
 
 ### 📥 商城匯入
@@ -71,7 +73,7 @@
 
 - 點擊商品詳細頁的「購買」按鈕觸發記錄
 - 同一 IP 對同一商品每小時最多記錄 3 次，防止刷熱度
-- 熱門排序直接讀取 `click_count` 快取欄位，不做子查詢
+- 每次點擊的份量每 30 天減半，存在 `hot_score` 欄位，排序時不做子查詢
 
 ---
 
@@ -80,10 +82,10 @@
 | 層級                  | 技術                                    | 說明                                    |
 | --------------------- | --------------------------------------- | --------------------------------------- |
 | **前端框架**          | Nuxt 4 + Vue 3                          | SSR/SSG 支援，SEO 友好                  |
-| **UI**                | Tailwind CSS v4 + DaisyUI               | Mobile First，深淺主題切換              |
+| **UI**                | Tailwind CSS v4 + DaisyUI               | Mobile First，湖水綠、酒紅、深色主題    |
 | **後端**              | Nuxt Server Routes → Cloudflare Workers | `/server/api/` 自動部署為 Workers       |
 | **資料庫**            | Supabase (PostgreSQL)                   | 資料儲存 + Auth + pg_trgm               |
-| **身份驗證**          | Supabase Auth（Google OAuth）           | 僅用於評論功能                          |
+| **身份驗證**          | Supabase Auth（Google OAuth）           | 評論與我的訊息                          |
 | **HTML 解析**         | node-html-parser                        | 抓取賣貨便賣場頁面                      |
 | **搜尋**              | PostgreSQL Trigram                      | 中文模糊搜尋                            |
 | **快取 / Rate Limit** | Cloudflare Workers KV                   | Scrape 暫存（TTL 10 分鐘）+ IP 頻率限制 |
@@ -104,8 +106,8 @@
 
 ### 2. 搜尋商品
 
-1. 在首頁搜尋框輸入關鍵字
-2. 可依熱門程度、價格、更新時間排序
+1. 在頁首搜尋框輸入關鍵字
+2. 可依分類、價格範圍、特價篩選，並依熱門程度、價格、上架時間排序
 
 ### 3. 購買商品
 
@@ -116,41 +118,6 @@
 
 1. 登入 Google 帳號
 2. 在商品詳細頁下方填寫星評與文字評論
-
----
-
-## 🔌 API
-
-| Endpoint                   | 說明                           | 防護                                            |
-| -------------------------- | ------------------------------ | ----------------------------------------------- |
-| `POST /api/scrape`         | 抓取賣場，存入 KV，不寫入 DB   | Turnstile + KV Rate Limit（每 IP 每小時 10 次） |
-| `POST /api/confirm-import` | 從 KV 讀取快取後原子性寫入 DB  | Turnstile + KV Rate Limit（每 IP 每小時 5 次）  |
-| `POST /api/record-click`   | 記錄購買點擊，`click_count` +1 | IP Rate Limit（同商品每小時 3 次）              |
-| `GET /api/products/search` | 搜尋、全站與商城的商品列表     | 快取                                            |
-| `GET /api/products/random` | 隨機推薦                       | 快取                                            |
-| `GET /api/stats`           | 商品與賣場數量                 | 快取                                            |
-| `GET /api/reviews/:id`     | 商品評論列表                   | —                                               |
-| `POST` `PUT /api/reviews`  | 新增、編輯自己的評論           | 登入 + KV Rate Limit（每 IP 每小時 20 次）      |
-| `POST /api/contact`        | 聯絡表單                       | KV Rate Limit（每 IP 每小時 5 次）              |
-| `POST /api/refresh-shop`   | 重抓 1 個最久沒檢查的商城      | 資料庫限制 20 分鐘最多 1 個                     |
-| `/api/admin/*`             | 聯絡訊息管理                   | 登入 + 管理員 Email                             |
-| `GET /sitemap.xml`         | 網站地圖                       | —                                               |
-
----
-
-## 🛠️ 開發
-
-```bash
-pnpm install
-cp .env.example .env   # 填入金鑰
-pnpm dev
-pnpm test               # 需要 Node 24 以上；資料庫用 PGlite 在本機模擬
-```
-
-- **資料庫**：在 Supabase SQL Editor 依序執行 `supabase/01` 到 `06`（可重複執行 02、04、05、06）
-- **KV**：`wrangler.toml` 綁定 `SCRAPE_CACHE`、`RATE_LIMIT`
-- **部署**：`pnpm build` 後 `npx wrangler pages deploy dist`，環境變數設在 Cloudflare Pages
-- **安全標頭**：`nuxt.config.ts` 的 `routeRules`；CSP 在 `server/plugins/security.ts`，要加外部服務（script、iframe、API）時記得放行
 
 ---
 

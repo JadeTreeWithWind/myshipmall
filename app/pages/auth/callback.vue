@@ -22,6 +22,6 @@ onMounted(async () => {
 <template>
   <div class="flex min-h-screen flex-col items-center justify-center gap-4">
     <span class="loading loading-spinner loading-lg text-primary" />
-    <p class="text-base-content/60 text-sm">登入中，請稍候…</p>
+    <p class="text-base-content/80 text-sm">登入中，請稍候…</p>
   </div>
 </template>

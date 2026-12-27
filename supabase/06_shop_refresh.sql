@@ -15,7 +15,7 @@ DROP POLICY IF EXISTS "shops_anon_select" ON shops;
 CREATE POLICY "shops_anon_select" ON shops FOR SELECT USING (closed_at IS NULL);
 
 -- ── 領取下一個要檢查的商城 ──────────────────────────────────
--- 全站 20 分鐘最多 1 個、同一商城至少隔 6 天，避免對賣貨便造成負擔
+-- 全站 10 分鐘最多 1 個、同一商城至少隔 6 天，避免對賣貨便造成負擔
 CREATE OR REPLACE FUNCTION public.claim_shop_to_refresh()
 RETURNS TABLE (id uuid, external_id text)
 LANGUAGE plpgsql SET search_path = public, pg_temp
@@ -25,7 +25,7 @@ BEGIN
   IF NOT pg_try_advisory_xact_lock(hashtext('claim_shop_to_refresh')) THEN
     RETURN;
   END IF;
-  IF EXISTS (SELECT 1 FROM shops s WHERE s.claimed_at > now() - interval '20 minutes') THEN
+  IF EXISTS (SELECT 1 FROM shops s WHERE s.claimed_at > now() - interval '10 minutes') THEN
     RETURN;
   END IF;
 
@@ -105,12 +105,12 @@ GRANT EXECUTE ON FUNCTION public.claim_shop_to_refresh(), public.mark_shop_close
   public.mark_shop_empty(uuid), public.is_scrape_trusted()
   TO service_role;
 
--- ── 每 30 分鐘呼叫網站一次；300 多個商城約 7 天輪一次 ───────
+-- ── 每 15 分鐘呼叫網站一次；300 多個商城約 3～4 天輪完，同一商城仍至少隔 6 天 ──
 -- 停用：SELECT cron.unschedule('refresh-shop');
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 CREATE EXTENSION IF NOT EXISTS pg_net;
 SELECT cron.schedule(
   'refresh-shop',
-  '*/30 * * * *',
+  '*/15 * * * *',
   $$SELECT net.http_post(url := 'https://myshipmall.org/api/refresh-shop', timeout_milliseconds := 60000)$$
 );

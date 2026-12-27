@@ -27,15 +27,6 @@ export const CONTACT_SUBJECTS = [
 export const HOME_DESC =
   "賣貨便商城是專為 7-11 賣貨便打造的商品搜尋平台。快速搜尋賣貨便商品、瀏覽賣貨便賣場，找到你喜歡的小農、手作與特色商品。";
 
-export const HOME_SUGGESTED_SEARCHES = [
-  "貓",
-  "蛋糕",
-  "甜點",
-  "美妝",
-  "戒指",
-  "布朗尼",
-] as const;
-
 // ─── 搜尋頁 (search.vue) ──────────────────────────────────────
 
 export const SEARCH_DESC =
@@ -46,6 +37,15 @@ export const SORT_OPTIONS = [
   { value: "newest", label: "最新上架" },
   { value: "price_asc", label: "價格↑" },
   { value: "price_desc", label: "價格↓" },
+] as const;
+
+/** 價格篩選，value 是網址用的「最低-最高」，空的一邊代表不限 */
+export const PRICE_OPTIONS = [
+  { value: "", label: "全部價格" },
+  { value: "-100", label: "100 元以下" },
+  { value: "100-300", label: "100–300 元" },
+  { value: "300-1000", label: "300–1,000 元" },
+  { value: "1000-", label: "1,000 元以上" },
 ] as const;
 
 // ─── 關於頁 (about.vue) ───────────────────────────────────────
@@ -94,7 +94,7 @@ export const ABOUT_FEATURES = [
   {
     icon: "heroicons:fire",
     title: "熱門排序",
-    desc: "系統會追蹤每件商品的購買點擊次數，讓最受歡迎的商品自然浮到搜尋結果的最上面。",
+    desc: "系統會追蹤每件商品的購買點擊，越近期的點擊份量越重，讓最近受歡迎的商品自然浮到最上面。",
   },
   {
     icon: "heroicons:funnel",
@@ -262,8 +262,8 @@ export const TERMS_SECTIONS = [
     icon: "heroicons:lock-closed",
     title: "隱私與資料",
     content: [
-      "本站透過 Google 登入進行身份驗證，過程中僅會取得你的基本公開資訊（顯示名稱、電子郵件、大頭照），用途僅限於識別身份與顯示在評論區。我們不會將你的個人資料出售、出租或提供給任何第三方。",
-      "本站使用 Cookie 及類似技術來維持你的登入狀態與主題偏好設定。繼續使用本站，即表示你同意這些 Cookie 的使用。",
+      "本站透過 Google 登入進行身份驗證，過程中僅會取得你的基本公開資訊（顯示名稱、電子郵件、大頭照），用途僅限於識別身份、顯示在評論區，以及處理與回覆你的聯絡訊息。如果你未登入就使用聯絡表單，我們會保存你填寫的名稱與電子郵件；之後以相同電子郵件登入，即可查看該訊息與回覆。我們不會將你的個人資料出售、出租或提供給任何第三方。",
+      "本站使用 Cookie 及類似技術來維持你的登入狀態與主題偏好設定。你最近搜尋過的關鍵字只存在你的瀏覽器裡，不會傳給我們保存，也可以隨時在搜尋欄清除。繼續使用本站，即表示你同意這些 Cookie 的使用。",
       "請注意，你在本站發表的商品評論（包含你的顯示名稱與大頭照）屬於公開資訊，任何訪客都可以看到。發表前請確認你願意公開這些內容，並且無任何違法行為。",
       "本站不會主動蒐集你的 IP 位址作為個人識別用途，但為了防止濫用（例如惡意刷點擊或灌評論），部分 API 會暫時記錄 IP 用於頻率限制，這些記錄不會與你的個人身份連結，且會定期自動清除。",
     ],
@@ -374,7 +374,7 @@ export const PWA_FEATURES = [
   {
     icon: "heroicons:arrow-down-tray",
     title: "安裝即最新版",
-    desc: "不會有「要不要更新」的提示，每次開都是最新版本。",
+    desc: "不會有「要不要更新」的提示，打開後會自己在背景更新。",
   },
   {
     icon: "heroicons:inbox-arrow-down",
@@ -394,7 +394,7 @@ export const PWA_GUIDES = [
       "選單往下滑，找到「加入主畫面」然後點它",
       "名稱保持預設就好，右上角點「新增」完成！",
     ],
-    note: "Apple 限制iOS 只有 Safari 能安裝 PWA，其他瀏覽器的分享選單裡不會出現這個選項。",
+    note: "iOS 16.4 以前只有 Safari 能安裝；其他瀏覽器找不到這個選項時，請改用 Safari。",
   },
   {
     id: "android",

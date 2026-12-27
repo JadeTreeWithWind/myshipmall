@@ -2,6 +2,7 @@
 
 /* ── 字型變數（Tailwind v4 @theme）────────────────────────── */
 @theme {
+  --text-xs: 0.8125rem;
   --font-sans:
     "Noto Sans TC", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
@@ -10,6 +11,100 @@
   themes:
     lofi --default,
     halloween;
+}
+
+/* 沿用內建主題的名稱，使用者存在瀏覽器的選擇才不會失效。
+   page 是頁面底色，promo 是促銷區塊，header 是頁首，deep 是深色橫幅。
+   主色取自 App 圖示的湖水綠；特價用 error 的紅色，和主色分開 */
+@plugin "daisyui/theme" {
+  name: "lofi";
+  default: true;
+  --page: #ffffff;
+  --promo: #e0f3f1;
+  --header: #1d7580;
+  --header-content: #ffffff;
+  --deep: #1d4c54;
+  --color-base-100: #ffffff;
+  --color-base-200: #f3f7f7;
+  --color-base-300: #dbe5e5;
+  --color-base-content: #17282b;
+  --color-primary: #1d7580;
+  --color-primary-content: #ffffff;
+  --color-error: oklch(52% 0.2 27);
+  --color-error-content: #ffffff;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+}
+
+/* 自訂主題沒有內建值可以沿用，每個顏色都要寫 */
+@plugin "daisyui/theme" {
+  name: "wine";
+  color-scheme: light;
+  --page: #ffffff;
+  --promo: #fbe8ed;
+  --header: #b23a65;
+  --header-content: #ffffff;
+  --deep: #582a3d;
+  --color-base-100: #ffffff;
+  --color-base-200: #f8f4f5;
+  --color-base-300: #e8dfe2;
+  --color-base-content: #2a1d22;
+  --color-primary: #b23a65;
+  --color-primary-content: #ffffff;
+  --color-secondary: #582a3d;
+  --color-secondary-content: #ffffff;
+  --color-accent: #b23a65;
+  --color-accent-content: #ffffff;
+  --color-neutral: #2a1d22;
+  --color-neutral-content: #ffffff;
+  --color-info: oklch(79.54% 0.103 205.9);
+  --color-info-content: oklch(15.908% 0.02 205.9);
+  --color-success: oklch(90.13% 0.153 164.14);
+  --color-success-content: oklch(18.026% 0.03 164.14);
+  --color-warning: oklch(88.37% 0.135 79.94);
+  --color-warning-content: oklch(17.674% 0.027 79.94);
+  --color-error: oklch(52% 0.2 27);
+  --color-error-content: #ffffff;
+  --radius-selector: 2rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "halloween";
+  --page: #0f1617;
+  --promo: #17363a;
+  --header: #182224;
+  --header-content: #e2ebeb;
+  --deep: #12353b;
+  --color-base-100: #182224;
+  --color-base-200: #212e30;
+  --color-base-300: #2f4043;
+  --color-base-content: #e2ebeb;
+  --color-primary: #80d1ca;
+  --color-primary-content: #0b2a2d;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+  --depth: 0;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-promo: var(--promo);
+  --color-header: var(--header);
+  --color-deep: var(--deep);
+  --color-header-content: var(--header-content);
+}
+
+/* 中文筆畫多，預設 16px 偏小。放大根字級，文字、按鈕、間距會一起等比放大；
+   用 % 才會跟著使用者自己的瀏覽器字級設定 */
+html {
+  font-size: 112.5%;
 }
 
 /* ── 全域基礎樣式 ─────────────────────────────────────────── */
@@ -48,6 +143,21 @@ h6 {
 ::view-transition-old(bottom-nav),
 ::view-transition-new(bottom-nav) {
   animation: none;
+}
+
+/* 匯入的賣場與商品說明：Tailwind 會清掉段距和清單符號，這裡補回來 */
+.prose :is(p, ul, ol, blockquote) {
+  margin-block: 0.5em;
+}
+
+.prose ul {
+  list-style: disc;
+  padding-inline-start: 1.5em;
+}
+
+.prose ol {
+  list-style: decimal;
+  padding-inline-start: 1.5em;
 }
 
 .prose a {

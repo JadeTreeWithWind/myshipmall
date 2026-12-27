@@ -6,7 +6,12 @@ useHead({
   meta: [{ name: "robots", content: "noindex" }],
 });
 
-const { getToken } = useAuth();
+const { user, ready, getToken } = useAuth();
+
+// 在這頁登出時馬上離開，訪客的個資不能留在畫面上
+watch([ready, user], () => {
+  if (ready.value && !user.value) navigateTo("/");
+});
 
 type ContactSubmission = {
   id: number;
@@ -16,12 +21,15 @@ type ContactSubmission = {
   message: string;
   is_read: boolean;
   created_at: string;
+  user_id: string | null;
+  reply: string | null;
+  replied_at: string | null;
 };
 
 const {
   data: messages,
   refresh,
-  pending,
+  status,
   error,
 } = await useAsyncData<ContactSubmission[]>(
   "admin-contacts",
@@ -34,9 +42,26 @@ const {
   { server: false, default: () => [] },
 );
 
+// 剛打開時是 idle，也算載入中，才不會閃過「目前沒有訊息」
+const pending = computed(
+  () => status.value === "idle" || status.value === "pending",
+);
+
 const selected = ref<ContactSubmission | null>(null);
 const refreshing = ref(false);
 const isMarkingAll = ref(false);
+// 每則各自保留打到一半的回覆，切換訊息才不會不見
+const replyDrafts = ref<Record<number, string>>({});
+const replyText = computed({
+  get: () =>
+    selected.value
+      ? (replyDrafts.value[selected.value.id] ?? selected.value.reply ?? "")
+      : "",
+  set: (text) => {
+    if (selected.value) replyDrafts.value[selected.value.id] = text;
+  },
+});
+const replySending = ref(false);
 const subjectFilter = ref("");
 
 const filteredMessages = computed(() => {
@@ -84,6 +109,50 @@ async function markRead(id: number, is_read: boolean) {
   );
   if (selected.value?.id === id) {
     selected.value = { ...selected.value, is_read };
+  }
+}
+
+async function sendReply() {
+  const id = selected.value?.id;
+  if (!id || !replyText.value.trim()) return;
+  replySending.value = true;
+  try {
+    const token = await getToken();
+    const saved = await $fetch<
+      Pick<ContactSubmission, "reply" | "replied_at" | "is_read">
+    >(`/api/admin/contacts/${id}/reply`, {
+      method: "POST",
+      body: { reply: replyText.value },
+      headers: { authorization: `Bearer ${token}` },
+    });
+    messages.value = messages.value.map((m) =>
+      m.id === id ? { ...m, ...saved } : m,
+    );
+    if (selected.value?.id === id) {
+      selected.value = { ...selected.value, ...saved };
+    }
+    delete replyDrafts.value[id];
+    useToast().success("回覆已儲存");
+  } catch (err) {
+    const { data } = err as { data?: { message?: string } };
+    useToast().error(data?.message ?? "回覆失敗，請稍後再試");
+  } finally {
+    replySending.value = false;
+  }
+}
+
+/** 訪客填的 Email 可能含 ? 或 &，不編碼會變成 cc、bcc 等參數 */
+const mailto = (email: string) =>
+  `mailto:${encodeURIComponent(email).replace("%40", "@")}`;
+
+// 不放進 mailto：中文編碼後太長，有些郵件程式會打不開
+async function copyReply() {
+  if (!replyText.value.trim()) return;
+  try {
+    await navigator.clipboard.writeText(replyText.value);
+    useToast().success("回覆已複製，貼到信裡即可");
+  } catch {
+    useToast().error("複製失敗，請手動複製回覆");
   }
 }
 
@@ -173,34 +242,38 @@ async function handleRefresh() {
         class="border-base-300/40 flex flex-col items-center gap-3 rounded-2xl border py-32 text-center"
       >
         <Icon name="heroicons:inbox" class="text-base-content/20 h-12 w-12" />
-        <p class="text-base-content/40 text-sm">目前沒有訊息</p>
+        <p class="text-base-content/70 text-sm">目前沒有訊息</p>
       </div>
 
-      <!-- Main layout -->
+      <!-- 手機一次只顯示列表或內容，桌面左右並排 -->
       <div
         v-else
-        class="grid h-[calc(100vh-200px)] grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]"
+        class="grid h-[calc(100dvh-220px)] min-h-96 grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]"
       >
         <!-- 左側列表 -->
         <div
-          class="border-base-300 flex min-h-0 flex-col overflow-hidden rounded-2xl border"
+          class="border-base-300 min-h-0 flex-col overflow-hidden rounded-2xl border lg:flex"
+          :class="selected ? 'hidden' : 'flex'"
         >
           <!-- 篩選欄 -->
           <div class="border-base-300/30 border-b px-3 py-2.5">
             <label class="input flex items-center gap-2">
               <Icon
                 name="heroicons:magnifying-glass"
-                class="text-base-content/40 h-3.5 w-3.5 shrink-0"
+                class="text-base-content/70 h-3.5 w-3.5 shrink-0"
               />
               <input
                 v-model="subjectFilter"
                 type="text"
                 class="grow"
+                aria-label="依主旨或姓名搜尋"
                 placeholder="依主旨或姓名搜尋…"
               />
               <button
                 v-if="subjectFilter"
-                class="text-base-content/40 hover:text-base-content cursor-pointer transition-colors"
+                type="button"
+                aria-label="清除搜尋"
+                class="text-base-content/70 hover:text-base-content cursor-pointer transition-colors"
                 @click="subjectFilter = ''"
               >
                 <Icon name="heroicons:x-mark" class="h-3.5 w-3.5" />
@@ -256,14 +329,15 @@ async function handleRefresh() {
                       class="mt-0.5 block truncate text-sm leading-5"
                       :class="
                         m.is_read
-                          ? 'text-base-content/55'
+                          ? 'text-base-content/80'
                           : 'text-base-content/80 font-medium'
                       "
                     >
                       {{ m.subject }}
                     </span>
-                    <span class="text-base-content/45 mt-1.5 block text-xs">
+                    <span class="text-base-content/70 mt-1.5 block text-xs">
                       {{ formatDateTime(m.created_at) }}
+                      <template v-if="m.reply">· 已回覆</template>
                     </span>
                   </span>
                   <span
@@ -277,7 +351,7 @@ async function handleRefresh() {
 
           <!-- 列表底部計數 -->
           <div class="border-base-300/25 border-t px-4 py-2">
-            <p class="text-base-content/50 text-xs">
+            <p class="text-base-content/80 text-xs">
               {{ filteredMessages.length }} 則
               <template v-if="subjectFilter"
                 >（共 {{ messages?.length }} 則）</template
@@ -288,7 +362,8 @@ async function handleRefresh() {
 
         <!-- 右側詳細 -->
         <div
-          class="border-base-300 flex min-h-0 flex-col overflow-hidden rounded-2xl border"
+          class="border-base-300 min-h-0 flex-col overflow-hidden rounded-2xl border lg:flex"
+          :class="selected ? 'flex' : 'hidden'"
         >
           <!-- 未選擇 -->
           <div
@@ -299,15 +374,22 @@ async function handleRefresh() {
               name="heroicons:chat-bubble-left-right"
               class="text-base-content/12 text-3xl"
             />
-            <p class="text-base-content/50 text-xl">選擇一則訊息查看</p>
+            <p class="text-base-content/80 text-xl">選擇一則訊息查看</p>
           </div>
 
           <!-- 詳細內容 -->
           <template v-else>
             <!-- 標題列 -->
             <div
-              class="border-base-300/40 flex items-start justify-between gap-4 border-b px-6 py-4"
+              class="border-base-300/40 flex flex-wrap items-start justify-between gap-2 border-b px-4 py-4 sm:gap-4 sm:px-6"
             >
+              <button
+                class="btn btn-ghost btn-sm btn-square lg:hidden"
+                aria-label="返回訊息列表"
+                @click="selected = null"
+              >
+                <Icon name="heroicons:arrow-left" class="h-5 w-5" />
+              </button>
               <div class="min-w-0 flex-1">
                 <h2
                   class="text-base-content truncate text-lg leading-6 font-semibold"
@@ -320,14 +402,14 @@ async function handleRefresh() {
                   <span class="text-base-content/85 text-sm font-medium">{{
                     selected.name
                   }}</span>
-                  <span class="text-base-content/40 text-sm">·</span>
+                  <span class="text-base-content/70 text-sm">·</span>
                   <a
-                    :href="`mailto:${selected.email}`"
-                    class="text-base-content/65 hover:text-primary text-sm transition-colors"
+                    :href="mailto(selected.email)"
+                    class="text-base-content/80 hover:text-primary text-sm transition-colors"
                     >{{ selected.email }}</a
                   >
                 </div>
-                <p class="text-base-content/50 mt-1 text-xs">
+                <p class="text-base-content/80 mt-1 text-xs">
                   {{ formatDateTime(selected.created_at) }}
                 </p>
               </div>
@@ -357,20 +439,49 @@ async function handleRefresh() {
             </div>
 
             <!-- 底部回覆 -->
-            <div
-              class="border-base-300/40 flex items-center gap-3 border-t px-6 py-3.5"
+            <form
+              class="border-base-300/40 flex flex-col gap-3 border-t px-6 py-3.5"
+              @submit.prevent="sendReply"
             >
-              <a
-                :href="`mailto:${selected.email}?subject=Re: ${encodeURIComponent(selected.subject)}`"
-                class="btn btn-primary btn-sm gap-1.5"
-              >
-                <Icon name="heroicons:paper-airplane" class="h-4 w-4" />
-                以 Email 回覆
-              </a>
-              <span class="text-base-content/50 text-xs">{{
-                selected.email
-              }}</span>
-            </div>
+              <p v-if="!selected.user_id" class="text-base-content/80 text-xs">
+                對方留言時未登入，要用同一個 Email
+                登入才看得到站內回覆，建議也用 Email 回覆。
+              </p>
+              <textarea
+                v-model="replyText"
+                rows="3"
+                maxlength="5000"
+                required
+                :disabled="replySending"
+                aria-label="回覆內容"
+                placeholder="回覆內容..."
+                class="textarea textarea-bordered w-full resize-none"
+              />
+              <div class="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  class="btn btn-primary btn-sm gap-1.5"
+                  :disabled="replySending || !replyText.trim()"
+                >
+                  <Icon name="heroicons:paper-airplane" class="h-4 w-4" />
+                  {{ selected.reply ? "更新回覆" : "站內回覆" }}
+                </button>
+                <a
+                  :href="`${mailto(selected.email)}?subject=${encodeURIComponent(`Re: ${selected.subject}`)}`"
+                  class="btn btn-ghost btn-sm gap-1.5"
+                  @click="copyReply"
+                >
+                  <Icon name="heroicons:envelope" class="h-4 w-4" />
+                  以 Email 回覆
+                </a>
+                <span
+                  v-if="selected.replied_at"
+                  class="text-base-content/80 text-xs"
+                >
+                  上次回覆：{{ formatDateTime(selected.replied_at) }}
+                </span>
+              </div>
+            </form>
           </template>
         </div>
       </div>

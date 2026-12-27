@@ -48,6 +48,7 @@ DECLARE
   v_image                 jsonb;
   v_min_price             int;
   v_max_price             int;
+  v_on_sale               boolean;
   v_new_external_ids      text[];
   v_product_count         int := 0;
 BEGIN
@@ -91,22 +92,28 @@ BEGIN
   FOR v_product IN
     SELECT * FROM jsonb_array_elements(p_data->'products')
   LOOP
-    -- 計算 min_price / max_price（取有效售價：sale_price > 0 時用 sale_price）
+    -- 計算價格範圍（取有效售價：sale_price > 0 時用 sale_price）
+    -- 最低價不算 0 元規格；算法要和 08_shelf.sql 一致
     SELECT
-      COALESCE(MIN(
+      COALESCE(MIN(NULLIF(price, 0)), 0),
+      COALESCE(MAX(price), 0),
+      COALESCE(bool_or(is_sale), false)
+    INTO v_min_price, v_max_price, v_on_sale
+    FROM (
+      SELECT
         CASE WHEN (spec->>'sale_price')::int > 0
           THEN (spec->>'sale_price')::int
           ELSE (spec->>'price')::int
-        END
-      ), 0),
-      COALESCE(MAX((spec->>'price')::int), 0)
-    INTO v_min_price, v_max_price
-    FROM jsonb_array_elements(v_product->'specs') AS spec;
+        END AS price,
+        (spec->>'sale_price')::int > 0
+          AND (spec->>'sale_price')::int < (spec->>'price')::int AS is_sale
+      FROM jsonb_array_elements(v_product->'specs') AS spec
+    ) AS specs;
 
     -- Upsert 商品
     INSERT INTO products (
       shop_id, external_id, name, description, main_image,
-      status, min_order, max_order, min_price, max_price, updated_at
+      status, min_order, max_order, min_price, max_price, on_sale, updated_at
     )
     VALUES (
       v_shop_id,
@@ -119,6 +126,7 @@ BEGIN
       COALESCE((v_product->>'max_order')::int, 0),
       v_min_price,
       v_max_price,
+      v_on_sale,
       now()
     )
     ON CONFLICT (external_id) DO UPDATE SET
@@ -130,6 +138,7 @@ BEGIN
       max_order   = EXCLUDED.max_order,
       min_price   = EXCLUDED.min_price,
       max_price   = EXCLUDED.max_price,
+      on_sale     = EXCLUDED.on_sale,
       -- 名稱、價格或上架狀態有變才算更新，每週重抓才不會打亂「最新」排序
       updated_at  = CASE
         WHEN (products.name, products.min_price, products.max_price, products.status)

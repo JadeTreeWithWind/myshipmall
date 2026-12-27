@@ -74,6 +74,10 @@ function getTurnstileToken(): Promise<string> {
         if (turnstileWidgetId.value !== id) return;
         reject(new Error("Turnstile token 已過期，請重試"));
       },
+      "timeout-callback": () => {
+        if (turnstileWidgetId.value !== id) return;
+        reject(new Error("人機驗證逾時，請重試"));
+      },
     });
     turnstileWidgetId.value = id;
     window.turnstile.execute(id);
@@ -141,6 +145,8 @@ async function handleConfirmImport() {
     );
 
     importResult.value = result;
+    // 看過的商城頁還留在記憶體裡，要換成剛匯入的內容
+    refreshNuxtData(Object.values(shopKeys(result.shop_id)));
     phase.value = PAGE_PHASE.SUCCESS;
   } catch (err: unknown) {
     const e = err as {
@@ -211,9 +217,12 @@ useHead({
 </script>
 
 <template>
-  <div class="bg-base-200/50 min-h-screen px-4 py-12">
-    <!-- Turnstile：平常看不到，需要使用者操作時才會出現 -->
-    <div ref="turnstileContainer" class="flex justify-center" />
+  <div class="min-h-screen px-4 py-12">
+    <!-- Turnstile：平常看不到，需要使用者操作時才會出現；固定在畫面下方，捲到哪都看得到 -->
+    <div
+      ref="turnstileContainer"
+      class="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit"
+    />
 
     <div class="mx-auto max-w-4xl">
       <!-- 頁面標題 -->
@@ -446,7 +455,6 @@ useHead({
       <!-- ══════════════ FAQ ══════════════ -->
       <section class="mt-8">
         <div class="mb-5 flex items-center gap-3">
-          <div class="bg-primary h-5 w-1 rounded-full" />
           <h2 class="text-xl font-semibold">常見問題</h2>
         </div>
         <div class="flex flex-col gap-2">
@@ -455,7 +463,7 @@ useHead({
             :key="item.q"
             class="collapse-arrow bg-base-100 border-base-300/70 collapse rounded-xl border"
           >
-            <input type="checkbox" />
+            <input type="checkbox" :aria-label="item.q" />
             <div class="collapse-title py-4 text-sm font-medium sm:text-base">
               {{ item.q }}
             </div>

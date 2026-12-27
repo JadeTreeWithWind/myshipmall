@@ -39,7 +39,7 @@ export async function requireUser(event: H3Event) {
 export async function requireAdmin(event: H3Event) {
   const user = await requireUser(event);
   const { adminEmail } = useRuntimeConfig(event);
-  if (!adminEmail || user.email !== adminEmail) {
+  if (!adminEmail || googleEmail(user) !== adminEmail.toLowerCase()) {
     throw createError({ statusCode: 403, message: "無權限" });
   }
 }

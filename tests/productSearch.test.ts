@@ -6,7 +6,11 @@ import {
   PRODUCT_CARD_COLUMNS,
   toProductCard,
 } from "../server/utils/products.ts";
-import { requireUuid, toInt } from "../server/utils/validate.ts";
+import {
+  requireUuid,
+  toInt,
+  toSearchKeyword,
+} from "../server/utils/validate.ts";
 
 const SHOP_A = "11111111-1111-4111-8111-111111111111";
 const SHOP_B = "22222222-2222-4222-8222-222222222222";
@@ -29,6 +33,9 @@ const fakeClient = () => ({
     for (const method of [
       "select",
       "eq",
+      "neq",
+      "gte",
+      "lte",
       "order",
       "range",
       "or",
@@ -51,6 +58,7 @@ Object.assign(globalThis, product, {
   toProductCard,
   requireUuid,
   toInt,
+  toSearchKeyword,
   serviceClient: fakeClient,
   createMemoryCache,
   defineEventHandler: (handler: unknown) => handler,
@@ -75,6 +83,17 @@ test("商城列表：不會拿到全站或別家商城的快取", async () => {
   assert.equal(queries.length, 0, "全站第一頁要用快取");
 });
 
+test("首頁貨架（10 筆）也用快取，和 20 筆的分開；超過一頁不快取", async () => {
+  await search({ limit: "10" });
+  await search({ limit: "10" });
+  assert.equal(queries.length, 0);
+  await search({ limit: "11" });
+  assert.ok(queries.length > 0, "筆數不同不能共用");
+  await search({ limit: "50" });
+  await search({ limit: "50" });
+  assert.ok(queries.length > 0);
+});
+
 test("關鍵字和後面的頁數：每次都重新查", async () => {
   for (const query of [{ q: "蛋糕" }, { offset: "20" }]) {
     await search(query);
@@ -90,6 +109,34 @@ test("只列上架商品，排序固定，每頁筆數一致", async () => {
   assert.ok(calls?.includes("order:min_price,[object Object]"));
   assert.ok(calls?.includes("order:id"));
   assert.ok(calls?.includes(`range:20,${20 + product.PAGE_SIZE - 1}`));
+});
+
+test("贈品和包材費只出現在商城頁", async () => {
+  await search({ offset: "20" });
+  assert.ok(queries[0]?.includes("neq:category,addon"));
+  await search({ shop: SHOP_A });
+  assert.ok(!queries[0]?.includes("neq:category,addon"));
+});
+
+test("篩選：條件有送進查詢，也不會拿到沒篩選的快取", async () => {
+  await search({});
+  await search({ category: "food", min: "100", max: "300", sale: "1" });
+  for (const call of [
+    "eq:category,food",
+    "gte:min_price,100",
+    "lte:min_price,300",
+    "eq:on_sale,true",
+  ]) {
+    assert.ok(queries[0]?.includes(call), call);
+  }
+  for (const query of [{ min: "1" }, { max: "9" }, { sale: "1" }]) {
+    await search(query);
+    assert.ok(queries.length > 0, JSON.stringify(query));
+  }
+  await search({ category: "sweets" });
+  assert.ok(queries[0]?.includes("eq:category,sweets"));
+  await search({ category: "亂打" });
+  assert.equal(queries.length, 0, "不認得的分類等於沒選，用全站快取");
 });
 
 test("商城 ID 格式錯誤：400", async () => {
