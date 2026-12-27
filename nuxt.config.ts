@@ -139,8 +139,10 @@ export default defineNuxtConfig({
   },
   icon: {
     // 把用到的圖示打包進網站，不在執行時去外部抓（Cloudflare 上逾時會 500）
-    // 預設不掃 .ts，但 constants/text.ts 裡有圖示名
-    clientBundle: { scan: { globInclude: ["app/**/*.{vue,ts}"] } },
+    // 預設不掃 .ts，但 constants/text.ts 和 shared/utils/product.ts 裡有圖示名
+    clientBundle: {
+      scan: { globInclude: ["app/**/*.{vue,ts}", "shared/**/*.ts"] },
+    },
   },
   // 安全標頭；HTML 的 Content-Security-Policy 在 server/plugins/security.ts
   routeRules: {

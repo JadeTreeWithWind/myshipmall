@@ -261,6 +261,21 @@ useHead({
       </div>
     </section>
 
+    <!-- ── 分類入口 ── -->
+    <nav aria-label="商品分類" class="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
+      <ul class="grid grid-cols-5 gap-2 sm:gap-3 lg:grid-cols-10">
+        <li v-for="c in CATEGORIES" :key="c.value">
+          <NuxtLink
+            :to="{ path: '/search', query: { category: c.value } }"
+            class="bg-base-200 hover:text-primary flex flex-col items-center gap-2 rounded-xl px-1 py-3 text-center text-xs font-medium sm:py-4 sm:text-sm"
+          >
+            <Icon :name="c.icon" class="text-primary h-6 w-6" />
+            {{ c.label }}
+          </NuxtLink>
+        </li>
+      </ul>
+    </nav>
+
     <!-- ── 隨機推薦 ── -->
     <section class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
       <!-- 區塊標題 -->

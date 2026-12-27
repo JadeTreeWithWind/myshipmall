@@ -41,6 +41,7 @@ export default defineEventHandler(async (event) => {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${[
   ...["/", "/about", "/terms", "/pwa"].map((path) => url(path)),
+  ...CATEGORIES.map((c) => url(`/search?category=${c.value}`)),
   ...shops.map((s) => url(`/shop/${s.id}`, s.updated_at)),
   ...products.map((p) => url(`/product/${p.id}`, p.updated_at)),
 ].join("\n")}

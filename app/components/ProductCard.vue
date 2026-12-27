@@ -34,6 +34,9 @@ defineProps<{ product: ProductCardData; isEager?: boolean }>();
 
       <!-- 價格 -->
       <p class="text-primary text-base font-semibold">
+        <span v-if="product.on_sale" class="badge badge-error badge-sm mr-1"
+          >特價</span
+        >
         <template v-if="product.min_price === product.max_price">
           NT$&nbsp;{{ formatPrice(product.min_price) }}
         </template>

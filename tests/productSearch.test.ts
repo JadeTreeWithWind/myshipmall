@@ -29,6 +29,9 @@ const fakeClient = () => ({
     for (const method of [
       "select",
       "eq",
+      "neq",
+      "gte",
+      "lte",
       "order",
       "range",
       "or",
@@ -90,6 +93,34 @@ test("只列上架商品，排序固定，每頁筆數一致", async () => {
   assert.ok(calls?.includes("order:min_price,[object Object]"));
   assert.ok(calls?.includes("order:id"));
   assert.ok(calls?.includes(`range:20,${20 + product.PAGE_SIZE - 1}`));
+});
+
+test("贈品和包材費只出現在商城頁", async () => {
+  await search({ offset: "20" });
+  assert.ok(queries[0]?.includes("neq:category,addon"));
+  await search({ shop: SHOP_A });
+  assert.ok(!queries[0]?.includes("neq:category,addon"));
+});
+
+test("篩選：條件有送進查詢，也不會拿到沒篩選的快取", async () => {
+  await search({});
+  await search({ category: "food", min: "100", max: "300", sale: "1" });
+  for (const call of [
+    "eq:category,food",
+    "gte:min_price,100",
+    "lte:min_price,300",
+    "eq:on_sale,true",
+  ]) {
+    assert.ok(queries[0]?.includes(call), call);
+  }
+  for (const query of [{ min: "1" }, { max: "9" }, { sale: "1" }]) {
+    await search(query);
+    assert.ok(queries.length > 0, JSON.stringify(query));
+  }
+  await search({ category: "sweets" });
+  assert.ok(queries[0]?.includes("eq:category,sweets"));
+  await search({ category: "亂打" });
+  assert.equal(queries.length, 0, "不認得的分類等於沒選，用全站快取");
 });
 
 test("商城 ID 格式錯誤：400", async () => {

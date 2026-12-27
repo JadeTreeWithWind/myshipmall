@@ -48,6 +48,15 @@ export const SORT_OPTIONS = [
   { value: "price_desc", label: "價格↓" },
 ] as const;
 
+/** 價格篩選，value 是網址用的「最低-最高」，空的一邊代表不限 */
+export const PRICE_OPTIONS = [
+  { value: "", label: "全部價格" },
+  { value: "-100", label: "100 元以下" },
+  { value: "100-300", label: "100–300 元" },
+  { value: "300-1000", label: "300–1,000 元" },
+  { value: "1000-", label: "1,000 元以上" },
+] as const;
+
 // ─── 關於頁 (about.vue) ───────────────────────────────────────
 
 export const ABOUT_DESC =
@@ -94,7 +103,7 @@ export const ABOUT_FEATURES = [
   {
     icon: "heroicons:fire",
     title: "熱門排序",
-    desc: "系統會追蹤每件商品的購買點擊次數，讓最受歡迎的商品自然浮到搜尋結果的最上面。",
+    desc: "系統會追蹤每件商品的購買點擊，越近期的點擊份量越重，讓最近受歡迎的商品自然浮到最上面。",
   },
   {
     icon: "heroicons:funnel",
