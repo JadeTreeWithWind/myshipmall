@@ -61,7 +61,7 @@ useHead({
             class="text-base-content/80 flex gap-2 text-sm leading-relaxed sm:text-base"
           >
             <span class="text-primary mt-1.5 shrink-0 text-xs">＊</span>
-            <span class="text-">{{ para }}</span>
+            <span>{{ para }}</span>
           </li>
         </ul>
       </section>

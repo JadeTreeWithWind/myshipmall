@@ -374,7 +374,7 @@ export const PWA_FEATURES = [
   {
     icon: "heroicons:arrow-down-tray",
     title: "安裝即最新版",
-    desc: "不會有「要不要更新」的提示，每次開都是最新版本。",
+    desc: "不會有「要不要更新」的提示，打開後會自己在背景更新。",
   },
   {
     icon: "heroicons:inbox-arrow-down",
@@ -394,7 +394,7 @@ export const PWA_GUIDES = [
       "選單往下滑，找到「加入主畫面」然後點它",
       "名稱保持預設就好，右上角點「新增」完成！",
     ],
-    note: "Apple 限制iOS 只有 Safari 能安裝 PWA，其他瀏覽器的分享選單裡不會出現這個選項。",
+    note: "iOS 16.4 以前只有 Safari 能安裝；其他瀏覽器找不到這個選項時，請改用 Safari。",
   },
   {
     id: "android",

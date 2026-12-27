@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ownMessagesFilter } from "../server/utils/contact.ts";
+import { googleEmail, ownMessagesFilter } from "../server/utils/contact.ts";
 
 const google = (email: string, email_verified = true) =>
   ({
@@ -30,4 +30,13 @@ test("Email 裡的特殊字元不會變成別的條件", () => {
     ownMessagesFilter(google('a"),id.gt.0,(\\@x.com')),
     'user_id.eq.u1,and(user_id.is.null,email.eq."a\\"),id.gt.0,(\\\\@x.com")',
   );
+});
+
+test("管理員身分只看 Google 驗證過的 Email", () => {
+  assert.equal(googleEmail(google("Admin@Gmail.com")), "admin@gmail.com");
+  assert.equal(googleEmail(google("admin@gmail.com", false)), null);
+  // 用密碼註冊別人的 Email
+  const password = google("admin@gmail.com");
+  password.identities![0]!.provider = "email";
+  assert.equal(googleEmail(password), null);
 });

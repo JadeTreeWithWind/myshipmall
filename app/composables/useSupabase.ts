@@ -20,6 +20,8 @@ export function useSupabase() {
     _client = createClient(
       config.public.supabaseUrl,
       config.public.supabasePublishableKey,
+      // 預設的 implicit 會把登入 token 放在網址上
+      { auth: { flowType: "pkce" } },
     );
   }
   return _client;

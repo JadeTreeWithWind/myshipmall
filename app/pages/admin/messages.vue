@@ -6,7 +6,12 @@ useHead({
   meta: [{ name: "robots", content: "noindex" }],
 });
 
-const { getToken } = useAuth();
+const { user, ready, getToken } = useAuth();
+
+// 在這頁登出時馬上離開，訪客的個資不能留在畫面上
+watch([ready, user], () => {
+  if (ready.value && !user.value) navigateTo("/");
+});
 
 type ContactSubmission = {
   id: number;
@@ -24,7 +29,7 @@ type ContactSubmission = {
 const {
   data: messages,
   refresh,
-  pending,
+  status,
   error,
 } = await useAsyncData<ContactSubmission[]>(
   "admin-contacts",
@@ -35,6 +40,11 @@ const {
     });
   },
   { server: false, default: () => [] },
+);
+
+// 剛打開時是 idle，也算載入中，才不會閃過「目前沒有訊息」
+const pending = computed(
+  () => status.value === "idle" || status.value === "pending",
 );
 
 const selected = ref<ContactSubmission | null>(null);
@@ -130,6 +140,10 @@ async function sendReply() {
     replySending.value = false;
   }
 }
+
+/** 訪客填的 Email 可能含 ? 或 &，不編碼會變成 cc、bcc 等參數 */
+const mailto = (email: string) =>
+  `mailto:${encodeURIComponent(email).replace("%40", "@")}`;
 
 // 不放進 mailto：中文編碼後太長，有些郵件程式會打不開
 async function copyReply() {
@@ -252,10 +266,13 @@ async function handleRefresh() {
                 v-model="subjectFilter"
                 type="text"
                 class="grow"
+                aria-label="依主旨或姓名搜尋"
                 placeholder="依主旨或姓名搜尋…"
               />
               <button
                 v-if="subjectFilter"
+                type="button"
+                aria-label="清除搜尋"
                 class="text-base-content/70 hover:text-base-content cursor-pointer transition-colors"
                 @click="subjectFilter = ''"
               >
@@ -387,7 +404,7 @@ async function handleRefresh() {
                   }}</span>
                   <span class="text-base-content/70 text-sm">·</span>
                   <a
-                    :href="`mailto:${selected.email}`"
+                    :href="mailto(selected.email)"
                     class="text-base-content/80 hover:text-primary text-sm transition-colors"
                     >{{ selected.email }}</a
                   >
@@ -450,7 +467,7 @@ async function handleRefresh() {
                   {{ selected.reply ? "更新回覆" : "站內回覆" }}
                 </button>
                 <a
-                  :href="`mailto:${selected.email}?subject=${encodeURIComponent(`Re: ${selected.subject}`)}`"
+                  :href="`${mailto(selected.email)}?subject=${encodeURIComponent(`Re: ${selected.subject}`)}`"
                   class="btn btn-ghost btn-sm gap-1.5"
                   @click="copyReply"
                 >

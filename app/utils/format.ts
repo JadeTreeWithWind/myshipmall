@@ -49,9 +49,22 @@ export const daysSince = (iso: string | null | undefined) =>
     ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86_400_000))
     : 0;
 
+const ENTITIES: Record<string, string> = {
+  "&nbsp;": " ",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&amp;": "&",
+};
+
 /**
- * 移除 HTML 標籤，只留文字
+ * 移除 HTML 標籤並還原常見的跳脫字元，只留文字。
+ * 結果可能含有 <，只能當文字用，不能放進 v-html
  * @param html HTML 字串
  * @returns 純文字
  */
-export const stripHtml = (html: string) => html.replace(/<[^>]+>/g, "");
+export const stripHtml = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(?:nbsp|lt|gt|quot|#39|amp);/g, (entity) => ENTITIES[entity]!);

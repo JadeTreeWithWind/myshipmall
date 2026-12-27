@@ -5,6 +5,7 @@ import { SORT_OPTIONS } from "~/constants/text";
 const route = useRoute();
 const config = useRuntimeConfig();
 const shopId = route.params.id as string;
+const keys = shopKeys(shopId);
 const shopUrl = `${config.public.siteUrl}${route.path}`;
 
 // 響應式狀態/變數
@@ -17,7 +18,7 @@ const {
   data: shop,
   error: shopError,
   pending: shopPending,
-} = useRecord(`shop-${shopId}`, () =>
+} = useRecord(keys.shop, () =>
   supabase
     .from("shops")
     .select("id, name, image_url, description, shop_url, updated_at")
@@ -32,7 +33,7 @@ const {
   hasMore,
   loadMore,
 } = usePagedList<ProductCardData>(
-  `shop-products-${shopId}`,
+  keys.products,
   (offset) =>
     $fetch<ProductCardData[]>("/api/products/search", {
       query: { shop: shopId, sort: sort.value, offset },
@@ -138,21 +139,12 @@ definePageMeta({ keepalive: { max: 5 } });
               <div
                 class="bg-base-200 border-base-300/50 h-20 w-20 overflow-hidden rounded-2xl border"
               >
-                <img
-                  v-if="shop?.image_url"
-                  :src="shop.image_url"
-                  :alt="shop?.name"
-                  class="h-full w-full object-cover"
-                />
-                <div
-                  v-else
-                  class="flex h-full w-full items-center justify-center"
+                <FallbackImage
+                  :sources="[shop?.image_url]"
+                  :alt="shop?.name ?? ''"
                 >
-                  <Icon
-                    name="heroicons:building-storefront"
-                    class="text-base-content/25 h-8 w-8"
-                  />
-                </div>
+                  <Icon name="heroicons:building-storefront" class="h-8 w-8" />
+                </FallbackImage>
               </div>
             </div>
 

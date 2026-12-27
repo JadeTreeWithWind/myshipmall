@@ -13,6 +13,7 @@ const SQL_FILES = [
   "06_shop_refresh",
   "07_contact_replies",
   "08_shelf",
+  "09_advisor_fixes",
   // 再跑一次，確認可以重複執行
   "02_functions",
   "04_hardening",
@@ -20,6 +21,7 @@ const SQL_FILES = [
   "06_shop_refresh",
   "07_contact_replies",
   "08_shelf",
+  "09_advisor_fixes",
 ];
 
 let db: PGlite;
@@ -30,7 +32,9 @@ before(async () => {
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
     CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY);
-    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS 'SELECT NULL::uuid';
+    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS
+      'SELECT nullif(current_setting(''test.uid'', true), '''')::uuid';
+    GRANT USAGE ON SCHEMA auth TO authenticated;
     CREATE SCHEMA cron; CREATE TABLE cron.job (jobname text PRIMARY KEY, schedule text, command text);
     CREATE FUNCTION cron.schedule(a text, b text, c text) RETURNS bigint LANGUAGE sql AS
       'INSERT INTO cron.job VALUES (a, b, c) ON CONFLICT (jobname)
@@ -45,7 +49,7 @@ before(async () => {
     );
   }
   await db.exec(`
-    GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon, authenticated;
     GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;`);
 });
 after(() => db.close());
@@ -65,7 +69,10 @@ async function rows<T>(sql: string, params: unknown[] = []) {
 }
 
 /** 以 server（service_role）身分執行，順便確認權限足夠 */
-async function asRole<T>(role: "service_role" | "anon", sql: string) {
+async function asRole<T>(
+  role: "service_role" | "anon" | "authenticated",
+  sql: string,
+) {
   await db.exec(`SET ROLE ${role}`);
   try {
     return await rows<T>(sql);
@@ -269,6 +276,35 @@ test("會改資料的函式只有 server 能呼叫", async () => {
   assert.equal(functions.length, 6);
   for (const { name, anon, user } of functions) {
     assert.deepEqual([anon, user], [false, false], name);
+  }
+});
+
+test("評論：訪客不能直接讀資料表，登入者只讀得到自己的", async () => {
+  const [me, other] = ["1", "2"].map(
+    (n) => `${n.repeat(8)}-0000-0000-0000-000000000000`,
+  );
+  await db.exec(`
+    INSERT INTO auth.users VALUES ('${me}'), ('${other}');
+    INSERT INTO reviews (product_id, user_id, rating, content)
+    SELECT p.id, u.id, 5, 'ok' FROM products p, auth.users u
+    WHERE p.external_id = 'A-1';
+    SET test.uid = '${me}';`);
+  const sql = "SELECT user_id FROM reviews";
+  assert.deepEqual(await asRole("anon", sql), []);
+  assert.deepEqual(await asRole("authenticated", sql), [{ user_id: me }]);
+});
+
+test("規格和圖片：商品下架後，訪客也讀不到", async () => {
+  await db.exec(`INSERT INTO product_images (product_id, url, ordering)
+    SELECT id, 'x', 0 FROM products`);
+  const count = async (table: string) =>
+    (await asRole("anon", `SELECT 1 FROM ${table}`)).length;
+  for (const table of ["product_specs", "product_images"]) {
+    assert.equal(await count(table), 2, table);
+  }
+  await db.exec("UPDATE products SET status = 0 WHERE external_id = 'A-1'");
+  for (const table of ["product_specs", "product_images"]) {
+    assert.equal(await count(table), 1, table);
   }
 });
 

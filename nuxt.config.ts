@@ -38,7 +38,11 @@ export default defineNuxtConfig({
         },
         { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
         { rel: "manifest", href: "/manifest.webmanifest" },
-        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        {
+          rel: "preconnect",
+          href: "https://fonts.googleapis.com",
+          crossorigin: "",
+        },
         {
           rel: "preconnect",
           href: "https://fonts.gstatic.com",
@@ -80,6 +84,7 @@ export default defineNuxtConfig({
             document.documentElement.setAttribute('data-theme', saved);
             const font = document.createElement('link');
             font.rel = 'stylesheet';
+            font.crossOrigin = 'anonymous'; // 沒有它，Service Worker 不會存這份 CSS
             font.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap';
             document.head.appendChild(font);
           })()`,
@@ -178,8 +183,11 @@ export default defineNuxtConfig({
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
         "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+        "Cross-Origin-Resource-Policy": "same-origin",
       },
     },
+    // 含訪客個資，任何地方都不能存
+    "/api/admin/**": { headers: { "Cache-Control": "no-store" } },
   },
   nitro: {
     preset: "cloudflare-pages",

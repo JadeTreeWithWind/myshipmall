@@ -81,14 +81,16 @@ export default defineEventHandler(async (event) => {
     limit: toInt(query.limit, PAGE_SIZE, 1, 100),
   };
 
-  // 只快取全站、各分類與特價的第一頁：key 不含其他條件，那些情況快取會拿到別人的結果
+  // 只快取全站、各分類與特價的第一頁：key 不含其他條件，那些情況快取會拿到別人的結果。
+  // 筆數也有上限，否則換著 limit 打就能塞爆記憶體（首頁貨架 10 筆、搜尋頁 20 筆）
   const load = () => searchProducts(event, params);
   const isFirstPage =
     !params.keyword &&
     !params.shopId &&
     !params.minPrice &&
     !params.maxPrice &&
-    params.offset === 0;
+    params.offset === 0 &&
+    params.limit <= PAGE_SIZE;
   const products = isFirstPage
     ? await cached(
         `${params.category}:${params.onSale}:${params.sort}:${params.limit}`,
@@ -98,7 +100,10 @@ export default defineEventHandler(async (event) => {
   setHeader(
     event,
     "Cache-Control",
-    `public, max-age=${params.keyword || params.shopId ? 30 : 120}, stale-while-revalidate=60`,
+    // 商城列表不存：剛重新匯入的人要馬上看到新內容
+    params.shopId
+      ? "no-cache"
+      : `public, max-age=${params.keyword ? 30 : 120}, stale-while-revalidate=60`,
   );
   return products;
 });

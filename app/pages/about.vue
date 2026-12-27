@@ -191,7 +191,7 @@ useHead({
           :key="faq.q"
           class="collapse-arrow bg-base-100 border-base-300/70 collapse rounded-xl border"
         >
-          <input type="checkbox" />
+          <input type="checkbox" :aria-label="faq.q" />
           <div class="collapse-title py-4 text-sm font-medium sm:text-base">
             {{ faq.q }}
           </div>

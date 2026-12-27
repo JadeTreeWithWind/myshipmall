@@ -20,6 +20,7 @@ CREATE POLICY "products_anon_select"
 -- ── product_specs ────────────────────────────────────────────
 ALTER TABLE product_specs ENABLE ROW LEVEL SECURITY;
 
+-- 規格和圖片：09_advisor_fixes.sql 會再收緊成只能讀上架商品的
 CREATE POLICY "product_specs_anon_select"
   ON product_specs FOR SELECT
   USING (true);
@@ -39,6 +40,7 @@ ALTER TABLE purchase_clicks ENABLE ROW LEVEL SECURITY;
 -- ── reviews ──────────────────────────────────────────────────
 ALTER TABLE reviews ENABLE ROW LEVEL SECURITY;
 
+-- 04_hardening.sql 會再收緊成只能讀自己的
 CREATE POLICY "reviews_anon_select"
   ON reviews FOR SELECT
   USING (true);

@@ -44,7 +44,8 @@ BEGIN
 END $$;
 
 -- ── 評論只能透過 /api/reviews 寫入，避免冒名與超長內容 ───────
--- 不管 policy 叫什麼名字，全部移除後只留公開讀取
+-- 不管 policy 叫什麼名字，全部移除後只留「登入者讀自己的」（編輯表單用）。
+-- 公開列表走 /api/reviews，不會帶出 user_id
 ALTER TABLE reviews ENABLE ROW LEVEL SECURITY;
 DO $$
 DECLARE p record;
@@ -56,7 +57,8 @@ BEGIN
     EXECUTE format('DROP POLICY %I ON public.reviews', p.policyname);
   END LOOP;
 END $$;
-CREATE POLICY "reviews_anon_select" ON reviews FOR SELECT USING (true);
+CREATE POLICY "reviews_select_own" ON reviews FOR SELECT TO authenticated
+  USING (user_id = (SELECT auth.uid()));
 
 -- ── 寫入用的 function 只給 server（service_role）呼叫 ────────
 DO $$

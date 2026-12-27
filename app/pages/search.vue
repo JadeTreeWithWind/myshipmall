@@ -65,6 +65,8 @@ function takeScrollCache() {
   try {
     const raw = sessionStorage.getItem(SCROLL_CACHE_KEY);
     sessionStorage.removeItem(SCROLL_CACHE_KEY);
+    // 只有按返回時才用；從選單重新點進來要看到新的列表
+    if (!history.state?.forward) return null;
     const cache = raw ? JSON.parse(raw) : null;
     return cache?.filterKey === filterKey.value ? cache : null;
   } catch {

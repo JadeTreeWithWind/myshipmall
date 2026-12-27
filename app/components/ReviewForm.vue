@@ -20,25 +20,32 @@ const existingReview = ref<{
 } | null>(null);
 const isEditing = ref(false);
 const loadingExisting = ref(false);
+const loadFailed = ref(false);
 
 async function fetchExistingReview() {
   if (!user.value) return;
+  const userId = user.value.id;
   loadingExisting.value = true;
-  const { data } = await supabase
+  loadFailed.value = false;
+  const { data, error } = await supabase
     .from("reviews")
     .select("id, rating, content")
     .eq("product_id", props.productId)
-    .eq("user_id", user.value.id)
+    .eq("user_id", userId)
     .maybeSingle();
+  if (user.value?.id !== userId) return; // 等待期間換了帳號
   existingReview.value = data;
+  loadFailed.value = !!error; // 不知道有沒有評論過，不能直接顯示新增表單
   loadingExisting.value = false;
 }
 
 watch(
   () => user.value?.id,
   (id) => {
+    // 換帳號時，上一個人的評論和編輯內容都不能留
+    existingReview.value = null;
+    cancelEdit();
     if (id) fetchExistingReview();
-    else existingReview.value = null;
   },
   { immediate: true },
 );
@@ -115,6 +122,16 @@ async function submit() {
       </button>
     </div>
 
+    <!-- 查不到是否評論過 -->
+    <div
+      v-else-if="loadFailed"
+      class="bg-base-200 flex items-center justify-between rounded-xl px-5 py-4"
+      role="alert"
+    >
+      <p class="text-sm">您的評論載入失敗</p>
+      <button class="btn btn-sm" @click="fetchExistingReview">重試</button>
+    </div>
+
     <!-- 已評論、非編輯模式 -->
     <div
       v-else-if="existingReview && !isEditing"
@@ -139,7 +156,9 @@ async function submit() {
           "
         />
       </div>
-      <p class="text-sm">{{ existingReview.content }}</p>
+      <p class="text-sm wrap-anywhere whitespace-pre-wrap">
+        {{ existingReview.content }}
+      </p>
     </div>
 
     <!-- 載入中（查詢既有評論） -->
@@ -157,11 +176,7 @@ async function submit() {
       </h3>
 
       <!-- 星評選擇 -->
-      <div
-        class="flex gap-1"
-        role="radiogroup"
-        aria-label="評分（1 到 5 顆星）"
-      >
+      <div class="flex gap-1" role="group" aria-label="評分（1 到 5 顆星）">
         <button
           v-for="i in 5"
           :key="i"

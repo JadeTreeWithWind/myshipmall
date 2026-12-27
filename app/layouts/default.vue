@@ -19,6 +19,8 @@ const { contactOpen, contactForm, restoreContactDraft, clearContactDraft } =
 const contactSending = ref(false);
 const contactSent = ref(false);
 const navVisible = ref(true);
+const contactPanel = useTemplateRef<HTMLElement>("contactPanel");
+let focusBeforeContact: HTMLElement | null = null;
 let lastScrollY = 0;
 let scrollUpAccum = 0;
 let scrollRafId: number | null = null;
@@ -88,9 +90,16 @@ function handleScroll() {
 }
 
 // 偵聽器
-// 不管從哪裡打開聯絡視窗，都回到表單畫面
-watch(contactOpen, (open) => {
-  if (open) contactSent.value = false;
+// 不管從哪裡打開聯絡視窗，都回到表單畫面；焦點跟著視窗走，鍵盤和讀屏才找得到
+watch(contactOpen, async (open) => {
+  if (!open) return focusBeforeContact?.focus();
+  contactSent.value = false;
+  const opener = document.activeElement as HTMLElement | null;
+  // 選單裡的按鈕不能還原焦點，daisyUI 的選單會跟著彈開
+  focusBeforeContact = opener?.closest(".dropdown") ? null : opener;
+  // 等選單的 closeDropdown 跑完，否則剛拿到的焦點會被它清掉
+  await nextTick();
+  requestAnimationFrame(() => contactPanel.value?.focus());
 });
 
 // 已登入時先帶入名稱，仍可修改
@@ -210,12 +219,12 @@ onUnmounted(() => {
           >
 
           <!-- 漢堡選單 -->
-          <div class="dropdown dropdown-end relative ml-1 hidden lg:block">
+          <div class="dropdown dropdown-end relative ml-1 hidden sm:block">
             <span
               v-if="unreadReplies"
               class="bg-error pointer-events-none absolute top-0 right-0 z-1 h-2.5 w-2.5 rounded-full"
             />
-            <label
+            <div
               tabindex="0"
               role="button"
               aria-label="開啟選單"
@@ -243,7 +252,7 @@ onUnmounted(() => {
                 </div>
                 <Icon v-else name="heroicons:bars-3" class="h-5 w-5" />
               </div>
-            </label>
+            </div>
             <ul
               tabindex="0"
               class="menu dropdown-content text-base-content bg-base-100 border-base-300/50 z-50 mt-2 w-52 rounded-xl border p-2 shadow-lg"
@@ -385,7 +394,12 @@ onUnmounted(() => {
       <Transition name="contact-panel">
         <div
           v-if="contactOpen"
-          class="bg-base-100 border-primary/50 fixed right-0 bottom-0 z-100 w-full rounded-t-2xl border border-b-0 p-2 shadow-2xl sm:right-4 sm:bottom-4 sm:max-w-96 sm:rounded-b-2xl sm:border-b"
+          ref="contactPanel"
+          role="dialog"
+          aria-labelledby="contact-title"
+          tabindex="-1"
+          @keydown.esc="contactOpen = false"
+          class="bg-base-100 border-primary/50 fixed right-0 bottom-0 z-100 w-full rounded-t-2xl border border-b-0 p-2 shadow-2xl outline-none sm:right-4 sm:bottom-4 sm:max-w-96 sm:rounded-b-2xl sm:border-b"
         >
           <div
             class="border-base-300/40 flex items-center justify-between border-b px-4 py-3"
@@ -395,7 +409,12 @@ onUnmounted(() => {
                 name="heroicons:chat-bubble-left-ellipsis"
                 class="text-primary h-4 w-4 text-lg"
               />
-              <h2 class="text-base-content text-lg font-semibold">聯絡我</h2>
+              <h2
+                id="contact-title"
+                class="text-base-content text-lg font-semibold"
+              >
+                聯絡我
+              </h2>
             </div>
             <button
               class="btn btn-ghost btn-circle"
@@ -529,9 +548,7 @@ onUnmounted(() => {
           </div>
           <div class="flex w-full flex-1 justify-between gap-4">
             <div class="flex w-1/2 flex-col gap-2 text-sm sm:w-auto">
-              <div class="title text-base-content/90 text-lg font-semibold">
-                功能
-              </div>
+              <div class="text-base-content/90 text-lg font-semibold">功能</div>
               <NuxtLink
                 to="/import"
                 class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
@@ -551,9 +568,7 @@ onUnmounted(() => {
               >
             </div>
             <div class="flex w-1/2 flex-col gap-2 text-sm sm:w-auto">
-              <div class="title text-base-content/90 text-lg font-semibold">
-                關於
-              </div>
+              <div class="text-base-content/90 text-lg font-semibold">關於</div>
               <NuxtLink
                 to="/about"
                 class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"

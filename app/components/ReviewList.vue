@@ -16,18 +16,23 @@ const {
   error,
   hasMore,
   loadMore,
-  refresh,
+  refresh: refreshList,
 } = usePagedList<Review>(`reviews-${props.productId}`, (offset) =>
   $fetch<Review[]>(`/api/reviews/${props.productId}`, { query: { offset } }),
 );
 const { sentinel } = useInfiniteScroll(loadMore);
 
-const avgRating = computed(() => {
-  if (!reviews.value.length) return 0;
-  return (
-    reviews.value.reduce((sum, r) => sum + r.rating, 0) / reviews.value.length
-  );
-});
+const { data: summary, refresh: refreshSummary } = useAsyncData(
+  `reviews-summary-${props.productId}`,
+  () =>
+    $fetch<{ count: number; average: number }>(
+      `/api/reviews/${props.productId}/summary`,
+    ),
+);
+
+async function refresh() {
+  await Promise.all([refreshList(), refreshSummary()]);
+}
 
 // 供父元件呼叫，新增/編輯評論後重新載入
 defineExpose({ refresh });
@@ -38,16 +43,16 @@ defineExpose({ refresh });
     <!-- 標題列 + 平均評分 -->
     <div class="mb-3 flex items-center gap-3">
       <h2 class="text-lg font-bold">買家評論</h2>
-      <template v-if="reviews.length > 0">
+      <template v-if="summary?.count">
         <div class="flex items-center gap-1">
           <Icon
             name="material-symbols:star-rounded"
             class="text-lg text-yellow-500"
           />
-          <span class="font-bold">{{ avgRating.toFixed(1) }}</span>
+          <span class="font-bold">{{ summary.average.toFixed(1) }}</span>
         </div>
         <span class="text-base-content/80 text-sm"
-          >（{{ reviews.length }}{{ hasMore ? "+" : "" }} 則）</span
+          >（{{ summary.count }} 則）</span
         >
       </template>
     </div>
@@ -129,13 +134,23 @@ defineExpose({ refresh });
         </div>
 
         <!-- 內容 -->
-        <p class="text-sm leading-relaxed">{{ review.content }}</p>
+        <p class="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
+          {{ review.content }}
+        </p>
       </div>
     </div>
 
     <!-- Infinite scroll 哨兵 -->
     <div v-if="hasMore" ref="sentinel" class="flex justify-center py-4">
-      <span class="loading loading-spinner loading-sm" />
+      <!-- 失敗後不會自動重試，要有按鈕可以按 -->
+      <button
+        class="btn btn-ghost btn-sm"
+        :disabled="loading"
+        @click="loadMore"
+      >
+        <span v-if="loading" class="loading loading-spinner loading-sm" />
+        載入更多評論
+      </button>
     </div>
   </div>
 </template>

@@ -1,7 +1,7 @@
 const DRAFT_KEY = "contact:draft";
 
 /**
- * 聯絡視窗的共用狀態（layout、設定頁、商品檢舉共用）
+ * 聯絡視窗的共用狀態（layout、設定頁、我的訊息、商品檢舉共用）
  * @returns 視窗開關、表單內容與草稿存取
  */
 export function useContact() {

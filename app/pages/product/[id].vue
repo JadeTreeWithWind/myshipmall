@@ -69,6 +69,11 @@ const specs = computed(() =>
   [...(product.value?.product_specs ?? [])].sort((a, b) => a.price - b.price),
 );
 
+const MAX_COLLAPSED_SPECS = 5;
+const visibleSpecs = computed(() =>
+  specsExpanded.value ? specs.value : specs.value.slice(0, MAX_COLLAPSED_SPECS),
+);
+
 const shop = computed(
   () => (product.value?.shops as unknown as ShopRef) ?? null,
 );
@@ -119,7 +124,10 @@ function handleBuy() {
 
 function openReport() {
   contactForm.value.subject = "濫用檢舉";
-  contactForm.value.message = `【商品檢舉】\n商品名稱：${product.value?.name ?? ""}\n商品 ID：${productId}\n\n問題描述：\n`;
+  contactForm.value.message = reportMessage(contactForm.value.message, {
+    id: productId,
+    name: product.value?.name ?? "",
+  });
   contactOpen.value = true;
 }
 
@@ -266,37 +274,26 @@ useHead({
             @touchend="onTouchEnd"
           >
             <Transition name="fade">
-              <img
-                v-if="activeImage"
+              <FallbackImage
                 :key="activeImageIdx"
-                :src="activeImage"
-                :alt="product?.name"
-                class="absolute inset-0 h-full w-full object-cover"
-                fetchpriority="high"
+                :sources="[activeImage]"
+                :alt="product?.name ?? ''"
+                is-eager
+                class="absolute inset-0"
               />
-              <div
-                v-else
-                :key="`empty-${activeImageIdx}`"
-                class="absolute inset-0 flex h-full w-full items-center justify-center"
-              >
-                <Icon
-                  name="heroicons:photo"
-                  class="text-base-content/20 h-16 w-16"
-                />
-              </div>
             </Transition>
 
             <!-- 左右箭頭（多張圖才顯示） -->
             <template v-if="images.length > 1">
               <button
-                class="btn btn-circle btn-sm bg-base-100/50 absolute top-1/2 left-2 -translate-y-1/2 border-0 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 hover:scale-105"
+                class="btn btn-circle btn-sm bg-base-100/50 absolute top-1/2 left-2 -translate-y-1/2 border-0 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 hover:scale-105 focus-visible:opacity-100"
                 aria-label="上一張"
                 @click="navigate('prev')"
               >
                 <Icon name="heroicons:chevron-left" class="h-4 w-4" />
               </button>
               <button
-                class="btn btn-circle btn-sm bg-base-100/50 absolute top-1/2 right-2 -translate-y-1/2 border-0 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 hover:scale-105"
+                class="btn btn-circle btn-sm bg-base-100/50 absolute top-1/2 right-2 -translate-y-1/2 border-0 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 hover:scale-105 focus-visible:opacity-100"
                 aria-label="下一張"
                 @click="navigate('next')"
               >
@@ -337,23 +334,18 @@ useHead({
                 "
                 @click="activeImageIdx = idx"
               >
-                <img
-                  :src="img.url"
-                  :alt="`圖片 ${idx + 1}`"
-                  class="h-full w-full object-cover"
-                  loading="lazy"
-                />
+                <FallbackImage :sources="[img.url]" :alt="`圖片 ${idx + 1}`" />
               </button>
             </div>
             <button
-              class="btn btn-circle btn-sm bg-base-100/50 absolute top-1/2 left-0 -translate-y-1/2 border-0 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 hover:scale-105"
+              class="btn btn-circle btn-sm bg-base-100/50 absolute top-1/2 left-0 -translate-y-1/2 border-0 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 hover:scale-105 focus-visible:opacity-100"
               aria-label="往左"
               @click="scrollThumbs('left')"
             >
               <Icon name="heroicons:chevron-left" class="h-4 w-4" />
             </button>
             <button
-              class="btn btn-circle btn-sm bg-base-100/50 absolute top-1/2 right-0 -translate-y-1/2 border-0 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 hover:scale-105"
+              class="btn btn-circle btn-sm bg-base-100/50 absolute top-1/2 right-0 -translate-y-1/2 border-0 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 hover:scale-105 focus-visible:opacity-100"
               aria-label="往右"
               @click="scrollThumbs('right')"
             >
@@ -405,12 +397,7 @@ useHead({
 
           <!-- ── 規格列表 ── -->
           <div v-if="specs.length" class="border-base-300/70 rounded-xl border">
-            <div
-              class="overflow-x-auto transition-all duration-300"
-              :class="
-                specsExpanded ? 'max-h-none' : 'max-h-48 overflow-y-hidden'
-              "
-            >
+            <div class="overflow-x-auto">
               <table class="table-sm bg-base-100 table w-full">
                 <thead class="bg-base-200/60">
                   <tr class="text-base-content/90 text-sm font-medium">
@@ -420,7 +407,7 @@ useHead({
                 </thead>
                 <tbody>
                   <tr
-                    v-for="spec in specs"
+                    v-for="spec in visibleSpecs"
                     :key="spec.id"
                     class="border-base-300/40"
                   >
@@ -446,8 +433,9 @@ useHead({
               </table>
             </div>
             <button
-              v-if="specs.length > 5"
+              v-if="specs.length > MAX_COLLAPSED_SPECS"
               class="border-base-300/70 text-base-content/80 hover:bg-base-200/50 flex w-full cursor-pointer items-center justify-center gap-1 border-t py-2 text-xs transition-colors"
+              :aria-expanded="specsExpanded"
               @click="specsExpanded = !specsExpanded"
             >
               <Icon

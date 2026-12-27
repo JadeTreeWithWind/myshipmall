@@ -83,6 +83,17 @@ test("商城列表：不會拿到全站或別家商城的快取", async () => {
   assert.equal(queries.length, 0, "全站第一頁要用快取");
 });
 
+test("首頁貨架（10 筆）也用快取，和 20 筆的分開；超過一頁不快取", async () => {
+  await search({ limit: "10" });
+  await search({ limit: "10" });
+  assert.equal(queries.length, 0);
+  await search({ limit: "11" });
+  assert.ok(queries.length > 0, "筆數不同不能共用");
+  await search({ limit: "50" });
+  await search({ limit: "50" });
+  assert.ok(queries.length > 0);
+});
+
 test("關鍵字和後面的頁數：每次都重新查", async () => {
   for (const query of [{ q: "蛋糕" }, { offset: "20" }]) {
     await search(query);

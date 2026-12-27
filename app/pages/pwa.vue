@@ -10,7 +10,7 @@ const config = useRuntimeConfig();
 const DESC = PWA_DESC;
 
 // State
-const { deferredPrompt, install, dismiss } = usePwaInstall();
+const { deferredPrompt, install } = usePwaInstall();
 const isInstalled = ref(false);
 const isInstalling = ref(false);
 const activeTab = ref<"ios" | "android">("android");
@@ -86,9 +86,6 @@ useHead({
           </div>
         </div>
         <div class="flex shrink-0 gap-2">
-          <button class="btn btn-ghost btn-sm rounded-lg" @click="dismiss">
-            稍後
-          </button>
           <button
             class="btn btn-primary btn-sm rounded-lg"
             :disabled="isInstalling"
@@ -137,6 +134,7 @@ useHead({
           :key="g.id"
           class="tab btn btn-ghost"
           :class="{ 'tab-active btn-active': activeTab === g.id }"
+          :aria-pressed="activeTab === g.id"
           @click="activeTab = g.id as typeof activeTab"
         >
           <Icon :name="g.icon" class="mr-1 text-sm" />

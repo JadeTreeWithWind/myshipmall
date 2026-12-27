@@ -6,8 +6,6 @@ export interface ProductCardData {
   min_price: number;
   max_price: number;
   on_sale: boolean;
-  click_count: number;
-  updated_at: string;
   shop_name: string;
   shop_id: string;
 }
