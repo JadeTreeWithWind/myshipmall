@@ -59,7 +59,7 @@ const heading = computed(() =>
     : (category.value?.label ?? (onSale.value ? "特價商品" : "全部商品")),
 );
 
-/** 從商品頁返回時，取回離開前的列表與捲動位置 */
+/** 從商品頁或商城頁返回時，取回離開前的列表與捲動位置 */
 function takeScrollCache() {
   if (import.meta.server || useNuxtApp().isHydrating) return null;
   try {
@@ -92,7 +92,7 @@ const { sentinel } = useInfiniteScroll(loadMore);
 
 onBeforeRouteLeave((to) => {
   // 換條件重新載入時，畫面上的列表和目前的條件對不起來，不能存
-  if (isReloading.value || !to.path.startsWith("/product/")) return;
+  if (isReloading.value || !/^\/(product|shop)\//.test(to.path)) return;
   const state = {
     items: products.value,
     hasMore: hasMore.value,

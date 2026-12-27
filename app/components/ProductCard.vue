@@ -3,10 +3,8 @@ defineProps<{ product: ProductCardData; isEager?: boolean }>();
 </script>
 
 <template>
-  <NuxtLink
-    :to="`/product/${product.id}`"
-    class="group flex cursor-pointer flex-col"
-  >
+  <!-- 連結不能包連結：商品連結用 after 蓋滿整張卡，賣場連結疊在它上面 -->
+  <div class="group relative flex flex-col">
     <!-- 商品圖片 -->
     <div
       class="bg-base-200 relative aspect-square shrink-0 overflow-hidden rounded-xl"
@@ -29,7 +27,12 @@ defineProps<{ product: ProductCardData; isEager?: boolean }>();
       <p
         class="text-base-content group-hover:text-primary line-clamp-2 text-sm leading-snug"
       >
-        {{ product.name }}
+        <NuxtLink
+          :to="`/product/${product.id}`"
+          class="focus-visible:after:outline-primary outline-none after:absolute after:inset-0 after:z-1 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
+        >
+          {{ product.name }}
+        </NuxtLink>
       </p>
 
       <!-- 價格 -->
@@ -48,14 +51,12 @@ defineProps<{ product: ProductCardData; isEager?: boolean }>();
       </p>
 
       <!-- 商城名稱 -->
-      <NuxtLink :to="`/shop/${product.shop_id}`" custom v-slot="{ navigate }">
-        <span
-          class="text-base-content/80 hover:text-primary cursor-pointer truncate text-xs"
-          @click.stop.prevent="navigate"
-        >
-          {{ product.shop_name }}
-        </span>
+      <NuxtLink
+        :to="`/shop/${product.shop_id}`"
+        class="text-base-content/80 hover:text-primary relative z-2 -mt-1 max-w-full self-start truncate py-2 text-xs hover:underline"
+      >
+        {{ product.shop_name }}
       </NuxtLink>
     </div>
-  </NuxtLink>
+  </div>
 </template>
