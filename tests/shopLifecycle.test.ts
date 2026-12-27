@@ -221,14 +221,14 @@ test("關閉後又打得開但沒商品：刪除倒數歸零", async () => {
 
 // ─── 排程領取 ─────────────────────────────────────────────────────────────────
 
-test("領取：20 分鐘最多 1 家，剛匯入別家不會擋住排程", async () => {
+test("領取：每 15 分鐘的排程都領得到，更頻繁則擋下", async () => {
   await db.exec("UPDATE shops SET checked_at = NULL");
   await importShop("B");
   assert.equal(await claim(), "A");
 
   await db.exec("UPDATE shops SET checked_at = NULL");
   assert.equal(await claim(), undefined);
-  await passTime("21 minutes");
+  await passTime("14 minutes"); // 排程每 15 分鐘一次，留 1 分鐘誤差
   assert.ok(await claim());
 });
 
