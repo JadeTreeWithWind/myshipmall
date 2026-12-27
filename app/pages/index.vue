@@ -192,7 +192,7 @@ useHead({
         <li v-for="c in CATEGORIES" :key="c.value">
           <NuxtLink
             :to="{ path: '/search', query: { category: c.value } }"
-            class="group hover:text-primary flex flex-col items-center gap-2 text-center text-xs font-medium sm:text-sm"
+            class="group hover:text-primary flex flex-col items-center gap-2 text-center text-[min(4vw,0.8125rem)] font-medium whitespace-nowrap sm:text-sm"
           >
             <span
               class="bg-base-200 block aspect-square w-full max-w-24 overflow-hidden rounded-full"
