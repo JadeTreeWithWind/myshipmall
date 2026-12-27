@@ -81,18 +81,25 @@ async function refreshStatus() {
 }
 
 /** 使用者可能剛從設定裡解除封鎖回來 */
-function handleVisible() {
+function recheckDenied() {
   if (!document.hidden && status.value === "denied") refreshStatus();
 }
 
-onMounted(() => {
+const listeners = new AbortController();
+onMounted(async () => {
   if (!vapidPublicKey) return;
   refreshStatus();
-  document.addEventListener("visibilitychange", handleVisible);
+  const { signal } = listeners;
+  document.addEventListener("visibilitychange", recheckDenied, { signal });
+  // Android 安裝成 App 後，Chrome 在 App 啟動時才去問手機的設定，
+  // 頁面打開當下讀到的可能還是舊的「封鎖」
+  const permission = await navigator.permissions
+    ?.query({ name: "notifications" })
+    .catch(() => null);
+  permission?.addEventListener("change", recheckDenied, { signal });
+  recheckDenied();
 });
-onUnmounted(() =>
-  document.removeEventListener("visibilitychange", handleVisible),
-);
+onUnmounted(() => listeners.abort());
 </script>
 
 <template>
@@ -107,7 +114,7 @@ onUnmounted(() =>
     <p class="text-base-content min-w-0 flex-1 text-sm">
       <template v-if="status === 'on'">有回覆時會通知這台裝置</template>
       <template v-else-if="status === 'denied'">
-        通知被封鎖了，請到瀏覽器或手機的設定裡允許
+        通知被封鎖了，請到手機或瀏覽器的設定裡允許，再關掉重開
       </template>
       <template v-else-if="status === 'ios'">
         把網站加入主畫面，就能收到回覆通知
