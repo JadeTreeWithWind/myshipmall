@@ -114,7 +114,8 @@ onUnmounted(() => listeners.abort());
     <p class="text-base-content min-w-0 flex-1 text-sm">
       <template v-if="status === 'on'">有回覆時會通知這台裝置</template>
       <template v-else-if="status === 'denied'">
-        通知被封鎖了，請到手機或瀏覽器的設定裡允許，再關掉重開
+        通知被封鎖了，請到手機或瀏覽器的設定裡允許，再關掉重開。有用擋廣告的
+        App（例如 AdGuard），也要檢查它的設定
       </template>
       <template v-else-if="status === 'ios'">
         把網站加入主畫面，就能收到回覆通知
