@@ -11,7 +11,7 @@ const router = useRouter();
 const config = useRuntimeConfig();
 const { user, signIn, signOut, getToken } = useAuth();
 const { isAdmin, checkAdmin } = useAdminCheck();
-const { unreadReplies, loadMessages } = useMessages();
+const { messages, unreadReplies, loadMessages } = useMessages();
 
 // 常量宣告
 const SCROLL_UP_THRESHOLD = 60;
@@ -107,7 +107,10 @@ function handleScroll() {
 // 偵聽器
 // 不管從哪裡打開聯絡視窗，都回到表單畫面；焦點跟著視窗走，鍵盤和讀屏才找得到
 watch(contactOpen, async (open) => {
-  if (!open) return focusBeforeContact?.focus();
+  if (!open) {
+    await nextTick(); // 等頁面解除 inert 才能取得焦點
+    return focusBeforeContact?.focus();
+  }
   contactSent.value = false;
   const opener = document.activeElement as HTMLElement | null;
   // 選單裡的按鈕不能還原焦點，daisyUI 的選單會跟著彈開
@@ -126,9 +129,13 @@ watch([contactOpen, user], () => {
 
 watch(
   () => user.value?.id,
-  (id) => {
-    if (id) checkAdmin();
-    else isAdmin.value = false;
+  (_, oldId) => {
+    // 換帳號或登出：上一個人的訊息和名稱都不能留
+    if (oldId) {
+      messages.value = null;
+      contactForm.value.name = "";
+    }
+    checkAdmin();
     loadMessages();
   },
   { immediate: true },
@@ -173,7 +180,9 @@ onUnmounted(() => {
     class="bg-page relative flex min-h-screen flex-col overflow-x-hidden pb-8 sm:pb-0"
   >
     <!-- ── Navbar ── -->
+    <!-- inert：聯絡視窗開著時，Tab 和讀屏不能跑到遮罩後面 -->
     <nav
+      :inert="contactOpen"
       class="bg-header text-header-content fixed top-0 z-50 w-full transition-transform duration-300"
       :class="
         navVisible ? 'translate-y-0' : '-translate-y-full sm:translate-y-0'
@@ -311,6 +320,15 @@ onUnmounted(() => {
                 </NuxtLink>
               </li>
               <li>
+                <NuxtLink to="/articles" class="rounded-lg text-base">
+                  <Icon
+                    name="heroicons:book-open"
+                    class="text-base-content/90 text-xl"
+                  />
+                  教學文章
+                </NuxtLink>
+              </li>
+              <li>
                 <NuxtLink to="/about" class="rounded-lg text-base">
                   <Icon
                     name="material-symbols:info-outline-rounded"
@@ -366,6 +384,7 @@ onUnmounted(() => {
 
     <!-- ── 手機底部導航列 ── -->
     <nav
+      :inert="contactOpen"
       aria-label="主要導覽"
       class="border-base-300 bg-base-100 fixed bottom-0 left-0 z-99 flex w-full items-end justify-around border-t pb-2 shadow-xl [view-transition-name:bottom-nav] sm:hidden"
     >
@@ -414,7 +433,7 @@ onUnmounted(() => {
     </nav>
 
     <!-- ── 頁面內容 ── -->
-    <main class="mt-14 flex-1 pb-16 sm:mt-20 sm:pb-0">
+    <main :inert="contactOpen" class="mt-14 flex-1 pb-16 sm:mt-20 sm:pb-0">
       <slot />
     </main>
 
@@ -436,6 +455,7 @@ onUnmounted(() => {
           v-if="contactOpen"
           ref="contactPanel"
           role="dialog"
+          aria-modal="true"
           aria-labelledby="contact-title"
           tabindex="-1"
           @keydown.esc="contactOpen = false"
@@ -490,7 +510,7 @@ onUnmounted(() => {
                   aria-label="你的名稱"
                   maxlength="100"
                   required
-                  class="input input-lg input-bordered w-full"
+                  class="input input-lg w-full"
                 />
                 <input
                   v-if="!user"
@@ -500,13 +520,13 @@ onUnmounted(() => {
                   aria-label="電子郵件"
                   maxlength="254"
                   required
-                  class="input input-lg input-bordered w-full"
+                  class="input input-lg w-full"
                 />
                 <select
                   v-model="contactForm.subject"
                   aria-label="主旨"
                   required
-                  class="select select-lg select-bordered w-full cursor-pointer"
+                  class="select select-lg w-full cursor-pointer"
                 >
                   <option value="" disabled>選擇主旨</option>
                   <option
@@ -524,7 +544,7 @@ onUnmounted(() => {
                   maxlength="5000"
                   required
                   rows="5"
-                  class="textarea textarea-lg textarea-bordered w-full resize-none"
+                  class="textarea textarea-lg w-full resize-none"
                 />
                 <button
                   type="submit"
@@ -569,7 +589,10 @@ onUnmounted(() => {
     </Teleport>
 
     <!-- ── Footer ── -->
-    <footer class="border-base-300/60 bg-base-100 border-t sm:mt-16">
+    <footer
+      :inert="contactOpen"
+      class="border-base-300/60 bg-base-100 border-t sm:mt-16"
+    >
       <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div
           class="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center"
@@ -609,6 +632,11 @@ onUnmounted(() => {
             </div>
             <div class="flex w-1/2 flex-col gap-2 text-sm sm:w-auto">
               <div class="text-base-content/90 text-lg font-semibold">關於</div>
+              <NuxtLink
+                to="/articles"
+                class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
+                >* 教學文章</NuxtLink
+              >
               <NuxtLink
                 to="/about"
                 class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"

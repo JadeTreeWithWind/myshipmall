@@ -7,6 +7,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: "不支援這個瀏覽器的通知" });
   }
 
+  // 每次打開訊息頁都會補登記，上限不能太低
+  await checkRateLimit(event, "push", 60);
+
   // 少了私鑰就發不出通知，不能讓使用者以為開好了
   if (!useRuntimeConfig(event).vapidPrivateKey) {
     console.error("VAPID private key 未設定");

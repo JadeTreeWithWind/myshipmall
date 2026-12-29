@@ -43,6 +43,7 @@
 | 商品詳細 | `/product/[id]` | 商品資訊、規格、圖片、評論 + 購買按鈕 |
 | 商城匯入 | `/import`       | 輸入賣貨便網址 → 預覽 → 確認匯入      |
 | 關於     | `/about`        | 網站理念、功能介紹、Q&A               |
+| 教學文章 | `/articles`     | 文章清單在 `shared/utils/articles.ts` |
 | 條款     | `/terms`        | 服務條款與免責聲明                    |
 | 我的     | `/settings`     | 主題、登入、選單（手機用）            |
 | 我的訊息 | `/messages`     | 自己的聯絡訊息與管理員回覆（需登入）  |
@@ -52,15 +53,16 @@
 
 - **搜尋範圍**：商品名稱（主力）+ 商城名稱（輔助）
 - **排序選項**：熱門程度（預設）、最新上架、價格低到高 / 高到低
-- **分類**：匯入時依商品名稱的關鍵字自動分類，規則在 `supabase/08_shelf.sql`
+- **分類**：匯入時依商品名稱的關鍵字自動分類，看不出來才看商城名稱，規則在 `supabase/08_shelf.sql`
 - **篩選**：價格範圍、只看特價
 - **搜尋引擎**：PostgreSQL Trigram GIN 索引，中文無需斷詞
 
 ### 📥 商城匯入
 
 - 無需登入，任何人皆可使用，雙層防濫用保護
-- Cloudflare Turnstile（擋機器人）+ Workers KV Rate Limit（擋人工濫用）
+- Cloudflare Turnstile（擋機器人）+ 資料庫計次的 IP 頻率限制（擋人工濫用，`supabase/11_rate_limit.sql`）
 - 匯入流程：輸入網址 → Scrape 結果存入 KV（10 分鐘快取）→ 預覽確認 → 原子性寫入 DB
+- 違規賣場可加入黑名單：在 Supabase 的 `blocked_shops` 新增賣場編號，會刪除該賣場並擋下之後的匯入（`supabase/12_blocked_shops.sql`）
 - 重複匯入同一賣場執行 upsert；原有商品若不在新資料中則標記為下架（保留歷史評論與點擊）
 
 ### ⭐ 評論系統
@@ -72,26 +74,27 @@
 ### 🔥 熱門度機制
 
 - 點擊商品詳細頁的「購買」按鈕觸發記錄
-- 同一 IP 對同一商品每小時最多記錄 3 次，防止刷熱度
+- 同一 IP 每小時對同一商品最多記錄 3 次、全站最多 200 次，防止刷熱度
 - 每次點擊的份量每 30 天減半，存在 `hot_score` 欄位，排序時不做子查詢
 
 ---
 
 ## 🏗️ 技術架構
 
-| 層級                  | 技術                                    | 說明                                    |
-| --------------------- | --------------------------------------- | --------------------------------------- |
-| **前端框架**          | Nuxt 4 + Vue 3                          | SSR/SSG 支援，SEO 友好                  |
-| **UI**                | Tailwind CSS v4 + DaisyUI               | Mobile First，湖水綠、酒紅、深色主題    |
-| **後端**              | Nuxt Server Routes → Cloudflare Workers | `/server/api/` 自動部署為 Workers       |
-| **資料庫**            | Supabase (PostgreSQL)                   | 資料儲存 + Auth + pg_trgm               |
-| **身份驗證**          | Supabase Auth（Google OAuth）           | 評論與我的訊息                          |
-| **HTML 解析**         | node-html-parser                        | 抓取賣貨便賣場頁面                      |
-| **搜尋**              | PostgreSQL Trigram                      | 中文模糊搜尋                            |
-| **快取 / Rate Limit** | Cloudflare Workers KV                   | Scrape 暫存（TTL 10 分鐘）+ IP 頻率限制 |
-| **防機器人**          | Cloudflare Turnstile                    | Invisible Mode，使用者無感              |
-| **部署**              | Cloudflare Pages + Workers              | 全球 CDN                                |
-| **PWA**               | @vite-pwa/nuxt                          | 支援安裝至裝置、管理員回覆的手機通知    |
+| 層級           | 技術                                    | 說明                                 |
+| -------------- | --------------------------------------- | ------------------------------------ |
+| **前端框架**   | Nuxt 4 + Vue 3                          | SSR/SSG 支援，SEO 友好               |
+| **UI**         | Tailwind CSS v4 + DaisyUI               | Mobile First，湖水綠、酒紅、深色主題 |
+| **後端**       | Nuxt Server Routes → Cloudflare Workers | `/server/api/` 自動部署為 Workers    |
+| **資料庫**     | Supabase (PostgreSQL)                   | 資料儲存 + Auth + pg_trgm            |
+| **身份驗證**   | Supabase Auth（Google OAuth）           | 評論與我的訊息                       |
+| **HTML 解析**  | node-html-parser                        | 抓取賣貨便賣場頁面                   |
+| **搜尋**       | PostgreSQL Trigram                      | 中文模糊搜尋                         |
+| **快取**       | Cloudflare Workers KV                   | Scrape 暫存（TTL 10 分鐘）           |
+| **Rate Limit** | Supabase (PostgreSQL)                   | 每 IP 每小時的次數限制               |
+| **防機器人**   | Cloudflare Turnstile                    | Invisible Mode，使用者無感           |
+| **部署**       | Cloudflare Pages + Workers              | 全球 CDN                             |
+| **PWA**        | @vite-pwa/nuxt                          | 支援安裝至裝置、管理員回覆的手機通知 |
 
 ---
 

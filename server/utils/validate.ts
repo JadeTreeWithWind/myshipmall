@@ -2,6 +2,14 @@ const badRequest = (message: string) =>
   createError({ statusCode: 400, message });
 
 /**
+ * 拿掉資料庫存不了的字元（NUL、被切一半的 emoji），否則會變成 500
+ * @param text 使用者輸入
+ * @returns 可以存進資料庫的文字
+ */
+export const cleanText = (text: string) =>
+  text.replaceAll("\0", "").toWellFormed();
+
+/**
  * 必填文字：去頭尾空白，並限制長度
  * @param value 使用者輸入
  * @param label 錯誤訊息用的欄位名稱
@@ -9,7 +17,7 @@ const badRequest = (message: string) =>
  * @returns 整理後的文字，不合格時丟出 400
  */
 export function requireText(value: unknown, label: string, max: number) {
-  const text = typeof value === "string" ? value.trim() : "";
+  const text = typeof value === "string" ? cleanText(value).trim() : "";
   if (!text) throw badRequest(`${label}為必填`);
   if (text.length > max) throw badRequest(`${label}不可超過 ${max} 字`);
   return text;
@@ -37,10 +45,11 @@ export function requireUuid(value: unknown, label: string) {
  * @returns 可以安全放進 ilike 的文字，最多 50 字
  */
 export const toSearchKeyword = (value: unknown) =>
-  String(value ?? "")
-    .trim()
-    .slice(0, 50)
-    .replace(/[%*,()"\\]/g, "_");
+  cleanText(
+    String(value ?? "")
+      .trim()
+      .slice(0, 50),
+  ).replace(/[%*,()"\\]/g, "_");
 
 /**
  * query 數字：無效時用預設值，並夾在 min～max 之間

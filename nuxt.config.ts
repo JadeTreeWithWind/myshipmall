@@ -1,4 +1,9 @@
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
+
+const supabaseStub = fileURLToPath(
+  new URL("./app/stubs/supabase.ts", import.meta.url),
+);
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -95,6 +100,12 @@ export default defineNuxtConfig({
   css: ["@/assets/main.css"],
   vite: {
     plugins: [tailwindcss()],
+    resolve: {
+      alias: {
+        "@supabase/realtime-js": supabaseStub,
+        "@supabase/storage-js": supabaseStub,
+      },
+    },
   },
   pwa: {
     registerType: "autoUpdate",
@@ -153,14 +164,6 @@ export default defineNuxtConfig({
             expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 365 },
           },
         },
-        {
-          urlPattern: /\.(png|jpg|jpeg|svg|webp|avif)$/i,
-          handler: "StaleWhileRevalidate",
-          options: {
-            cacheName: "images",
-            expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
-          },
-        },
       ],
     },
     devOptions: {
@@ -170,7 +173,10 @@ export default defineNuxtConfig({
     },
   },
   icon: {
-    // 把用到的圖示打包進網站，不在執行時去外部抓（Cloudflare 上逾時會 500）
+    // 把用到的圖示打包進網站，不在執行時去外部抓（Cloudflare 上逾時會 500）。
+    // provider 要關掉：預設會公開 /api/_nuxt_icon，任何人都能叫伺服器去抓整套圖示，塞爆記憶體。
+    // 沒打包到的圖示會是空白，新圖示名稱要寫完整才掃得到
+    provider: "none",
     // 預設不掃 .ts，但 constants/text.ts 和 shared/utils/product.ts 裡有圖示名
     clientBundle: {
       scan: { globInclude: ["app/**/*.{vue,ts}", "shared/**/*.ts"] },

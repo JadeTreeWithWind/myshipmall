@@ -3,18 +3,18 @@ export function useAdminCheck() {
   const { user, getToken } = useAuth();
 
   async function checkAdmin() {
-    if (!user.value) {
-      isAdmin.value = false;
-      return;
-    }
+    isAdmin.value = false;
+    const userId = user.value?.id;
+    if (!userId) return;
     try {
       const token = await getToken();
       await $fetch("/api/admin/verify", {
         headers: { authorization: `Bearer ${token}` },
       });
-      isAdmin.value = true;
+      // 等待期間登出或換帳號，結果就不算數
+      isAdmin.value = user.value?.id === userId;
     } catch {
-      isAdmin.value = false;
+      // 不是管理員
     }
   }
 

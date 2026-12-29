@@ -15,6 +15,8 @@ const SQL_FILES = [
   "08_shelf",
   "09_advisor_fixes",
   "10_push",
+  "11_rate_limit",
+  "12_blocked_shops",
   // 再跑一次，確認可以重複執行
   "02_functions",
   "04_hardening",
@@ -24,6 +26,8 @@ const SQL_FILES = [
   "08_shelf",
   "09_advisor_fixes",
   "10_push",
+  "11_rate_limit",
+  "12_blocked_shops",
 ];
 
 let db: PGlite;
@@ -274,11 +278,95 @@ test("會改資料的函式只有 server 能呼叫", async () => {
     FROM pg_proc
     WHERE pronamespace = 'public'::regnamespace AND proname IN (
       'claim_shop_to_refresh', 'is_scrape_trusted', 'mark_shop_closed',
-      'mark_shop_empty', 'upsert_shop_with_products', 'increment_click_count')`);
-  assert.equal(functions.length, 6);
+      'mark_shop_empty', 'upsert_shop_with_products', 'increment_click_count',
+      'hit_rate_limit', 'record_click', 'product_category')`);
+  assert.equal(functions.length, 9);
   for (const { name, anon, user } of functions) {
     assert.deepEqual([anon, user], [false, false], name);
   }
+});
+
+test("次數限制：到上限就擋，1 小時後重新計算，不同人分開算", async () => {
+  const hit = async (key: string) =>
+    (
+      await asRole<{ ok: boolean }>(
+        "service_role",
+        `SELECT hit_rate_limit('${key}', 2) ok`,
+      )
+    )[0]?.ok;
+  assert.deepEqual(
+    [await hit("t:a"), await hit("t:a"), await hit("t:a"), await hit("t:b")],
+    [true, true, false, true],
+  );
+  await db.exec("UPDATE rate_limits SET expires_at = now()");
+  assert.equal(await hit("t:a"), true);
+});
+
+test("購買點擊：同一人同一商品只算 3 次，不留 IP，下架的不算", async () => {
+  const click = async (id: string, ip = "1.1.1.1") =>
+    (
+      await asRole<{ r: string }>(
+        "service_role",
+        `SELECT record_click('${id}', '${ip}') r`,
+      )
+    )[0]?.r;
+  const [product] = await rows<{ id: string }>(
+    "SELECT id FROM products WHERE external_id = 'A-1'",
+  );
+  const id = product!.id;
+  const results = [];
+  for (let i = 0; i < 4; i++) results.push(await click(id));
+  assert.deepEqual(results, ["ok", "ok", "ok", "limited"]);
+  assert.equal(await click(id, "2.2.2.2"), "ok");
+  assert.deepEqual(
+    await rows(`SELECT click_count,
+        (SELECT count(*)::int FROM purchase_clicks) AS records
+      FROM products WHERE id = '${id}'`),
+    [{ click_count: 4, records: 0 }],
+  );
+
+  await db.exec(`UPDATE products SET status = 0 WHERE id = '${id}'`);
+  assert.equal(await click(id, "3.3.3.3"), "missing");
+});
+
+test("黑名單：加入就刪除賣場並擋下匯入，解除後可再匯入，不影響別家", async () => {
+  const shop = "GM1234567890123";
+  const exists = async (id: string) =>
+    (await rows("SELECT 1 FROM shops WHERE external_id = $1", [id])).length > 0;
+  // 直接貼網址也可以
+  const block = (id: string) =>
+    rows("INSERT INTO blocked_shops (external_id) VALUES ($1)", [id]);
+
+  await importShop(shop);
+  await block(`https://myship.7-11.com.tw/general/detail/${shop}`);
+  assert.deepEqual([await exists(shop), await exists("A")], [false, true]);
+  await assert.rejects(importShop(shop), /黑名單/);
+  assert.equal(await exists(shop), false);
+  await importShop("A");
+
+  // 有刪到才會填名稱，空白代表編號可能打錯
+  await block(" gm9999999999999 ");
+  assert.deepEqual(
+    await rows(
+      "SELECT external_id, shop_name FROM blocked_shops ORDER BY external_id",
+    ),
+    [
+      { external_id: shop, shop_name: shop },
+      { external_id: "GM9999999999999", shop_name: null },
+    ],
+  );
+
+  for (const id of ["亂填", "GM12345678901234567", `${shop} GM8888888888888`]) {
+    await assert.rejects(block(id), /格式不對/, id);
+  }
+  for (const role of ["anon", "authenticated"] as const) {
+    assert.deepEqual(await asRole(role, "SELECT * FROM blocked_shops"), []);
+  }
+
+  await db.exec("DELETE FROM blocked_shops");
+  await importShop(shop);
+  assert.equal(await exists(shop), true);
+  await rows("DELETE FROM shops WHERE external_id = $1", [shop]);
 });
 
 test("評論：訪客不能直接讀資料表，登入者只讀得到自己的", async () => {

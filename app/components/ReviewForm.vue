@@ -203,7 +203,7 @@ async function submit() {
         rows="3"
         placeholder="分享您的購買心得（請勿留下私下交易資訊）..."
         aria-label="評論內容"
-        class="textarea textarea-bordered w-full resize-none"
+        class="textarea w-full resize-none"
         maxlength="500"
       />
 

@@ -36,7 +36,8 @@ function close() {
 </script>
 
 <template>
-  <div @click.capture="handleClick">
+  <!-- 滑鼠中鍵不會觸發 click，要另外攔 -->
+  <div @click.capture="handleClick" @auxclick.capture.middle="handleClick">
     <slot />
   </div>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 外部引用
-import type { ShopData } from "../../server/utils/types";
+import type { ShopData, SpecData } from "../../server/utils/types";
 import { IMPORT_FAQS as faqItems } from "~/constants/text";
 
 // 類型定義
@@ -44,15 +44,30 @@ const importResult = ref<{
 const turnstileWidgetId = ref<string | null>(null);
 const turnstileContainer = ref<HTMLElement | null>(null);
 const agreedToTerms = ref(false);
+let turnstileScript: Promise<void> | undefined;
 
 // 核心邏輯與函數
-function getTurnstileToken(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!window.turnstile) {
-      reject(new Error("Turnstile 尚未載入"));
-      return;
-    }
+/** 載入人機驗證（只有這頁需要）；失敗後再呼叫會重新下載 */
+function loadTurnstile(): Promise<void> {
+  if (window.turnstile) return Promise.resolve();
+  turnstileScript ??= new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => {
+      s.remove();
+      turnstileScript = undefined;
+      reject(new Error("人機驗證載入失敗，請檢查網路後再試一次"));
+    };
+    document.head.appendChild(s);
+  });
+  return turnstileScript;
+}
 
+async function getTurnstileToken(): Promise<string> {
+  await loadTurnstile();
+  return new Promise((resolve, reject) => {
     if (turnstileWidgetId.value) {
       window.turnstile.remove(turnstileWidgetId.value);
       turnstileWidgetId.value = null;
@@ -82,6 +97,16 @@ function getTurnstileToken(): Promise<string> {
     turnstileWidgetId.value = id;
     window.turnstile.execute(id);
   });
+}
+
+/** 預覽的價格；算法和匯入後的商品卡片一致（supabase/02_functions.sql） */
+function priceRange(specs: SpecData[]) {
+  const prices = specs.map((s) => (s.sale_price > 0 ? s.sale_price : s.price));
+  const max = Math.max(0, ...prices);
+  const min = Math.min(max, ...prices.filter((price) => price > 0));
+  return min < max
+    ? `${formatPrice(min)}–${formatPrice(max)}`
+    : formatPrice(max);
 }
 
 function validateUrl(): boolean {
@@ -175,14 +200,7 @@ function resetToInput() {
 
 // 生命週期鉤子
 onMounted(() => {
-  // 動態載入 Turnstile script（僅在此頁面載入，不全站污染）
-  if (!document.querySelector('script[src*="turnstile"]')) {
-    const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
-    s.async = true;
-    s.defer = true;
-    document.head.appendChild(s);
-  }
+  loadTurnstile().catch(() => {}); // 先載入；失敗的話，按下讀取時會再試並顯示原因
 });
 
 onBeforeUnmount(() => {
@@ -270,7 +288,7 @@ useHead({
               v-model.trim="url"
               type="url"
               placeholder="https://myship.7-11.com.tw/general/detail/GM..."
-              class="input input-bordered bg-base-100 focus:border-primary/60 w-full"
+              class="input bg-base-100 focus:border-primary/60 w-full"
               :class="{ 'input-error': urlError }"
               @keyup.enter="handleScrape"
             />
@@ -289,7 +307,7 @@ useHead({
               我已閱讀並同意
               <NuxtLink
                 to="/terms"
-                class="text-primary underline-offset-2 hover:underline"
+                class="text-primary underline underline-offset-2"
                 >服務條款</NuxtLink
               >
             </span>
@@ -376,17 +394,7 @@ useHead({
                 <div class="text-base-content/80 mt-0.5 flex gap-2 text-sm">
                   <span>{{ product.specs.length }} 種規格</span>
                   <span v-if="product.specs.length > 0">
-                    · NT$&nbsp;{{
-                      formatPrice(
-                        Math.min(...product.specs.map((s) => s.price)),
-                      )
-                    }}<template v-if="product.specs.length > 1"
-                      >–{{
-                        formatPrice(
-                          Math.max(...product.specs.map((s) => s.price)),
-                        )
-                      }}</template
-                    >
+                    · NT$&nbsp;{{ priceRange(product.specs) }}
                   </span>
                 </div>
               </div>

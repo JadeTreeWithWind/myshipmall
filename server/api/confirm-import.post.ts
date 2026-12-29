@@ -17,29 +17,18 @@ export default defineEventHandler(async (event) => {
   }
   const shopData: ShopData = JSON.parse(cached);
 
-  const supabase = serviceClient(event);
-  const { data: result, error } = await supabase.rpc(
+  const { data: result, error } = await serviceClient(event).rpc(
     "upsert_shop_with_products",
-    {
-      p_data: shopData,
-    },
+    { p_data: shopData },
   );
   if (error) throw dbError(error);
-
-  const { data: shop, error: shopError } = await supabase
-    .from("shops")
-    .select("id")
-    .eq("external_id", shopData.external_id)
-    .single();
-  if (shopError) throw dbError(shopError);
 
   await scrapeCache.delete(cacheKey);
 
   return {
     success: true,
-    shop_id: shop.id as string,
+    shop_id: result.shop_id as string,
     shop_name: shopData.name,
-    product_count: (result?.product_count ??
-      shopData.products.length) as number,
+    product_count: result.product_count as number,
   };
 });

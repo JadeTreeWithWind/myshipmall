@@ -12,6 +12,7 @@ useHead({
 
 <template>
   <div class="mx-auto min-h-dvh max-w-lg px-4 py-6">
+    <h1 class="sr-only">我的</h1>
     <!-- 使用者資訊卡；未登入時整張可點，還沒確認登入狀態前點了不動作 -->
     <component
       :is="user ? 'div' : 'button'"
@@ -188,6 +189,22 @@ useHead({
               class="text-primary h-5 w-5 shrink-0"
             />
             <span class="text-base-content flex-1">安裝 App</span>
+            <Icon
+              name="heroicons:chevron-right"
+              class="text-base-content/30 h-4 w-4"
+            />
+          </NuxtLink>
+        </li>
+        <li>
+          <NuxtLink
+            to="/articles"
+            class="active:bg-base-300/50 flex items-center gap-3 px-4 py-3.5 transition-colors"
+          >
+            <Icon
+              name="heroicons:book-open"
+              class="text-primary h-5 w-5 shrink-0"
+            />
+            <span class="text-base-content flex-1">教學文章</span>
             <Icon
               name="heroicons:chevron-right"
               class="text-base-content/30 h-4 w-4"

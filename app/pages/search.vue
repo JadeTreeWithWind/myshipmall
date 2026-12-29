@@ -82,6 +82,7 @@ const {
   error,
   hasMore,
   loadMore,
+  refresh,
 } = usePagedList<ProductCardData>(
   "search",
   (offset) =>
@@ -233,8 +234,15 @@ useHead({
       <p class="text-base-content/90 mb-1 text-base">
         {{ error ? "載入失敗，請稍後再試" : "找不到符合的商品" }}
       </p>
+      <button
+        v-if="error"
+        class="btn btn-primary btn-sm mt-3"
+        @click="refresh()"
+      >
+        重試
+      </button>
       <NuxtLink
-        v-if="hasFilter && !error"
+        v-else-if="hasFilter"
         :to="{ query: { q: q || undefined } }"
         class="btn btn-sm btn-outline mt-3"
         >清除篩選</NuxtLink

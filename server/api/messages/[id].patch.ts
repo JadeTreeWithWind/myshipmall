@@ -7,6 +7,8 @@ export default defineEventHandler(async (event) => {
   if (
     !Number.isSafeInteger(id) ||
     typeof repliedAt !== "string" ||
+    // Date.parse 連 "2020" 都收，資料庫不收。不能重新格式化，會少掉微秒而對不到
+    !/^\d{4}-\d\d-\d\dT[\d:.]{5,15}(Z|[+-]\d\d:\d\d)$/.test(repliedAt) ||
     Number.isNaN(Date.parse(repliedAt))
   ) {
     throw createError({ statusCode: 400, message: "參數不正確" });

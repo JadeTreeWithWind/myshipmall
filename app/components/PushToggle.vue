@@ -61,7 +61,7 @@ async function refreshStatus() {
   if (!("PushManager" in window) || !("Notification" in window)) {
     if (!isIos()) return;
     // iPhone 要加入主畫面後才有通知功能；加了還是沒有，就是系統太舊
-    status.value = window.matchMedia("(display-mode: standalone)").matches
+    status.value = matchMedia("(display-mode: standalone)").matches
       ? "iosOutdated"
       : "ios";
     return;
