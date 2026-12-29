@@ -40,7 +40,8 @@ async function buildSitemap(event: H3Event) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${[
-  ...["/", "/about", "/terms", "/pwa"].map((path) => url(path)),
+  ...["/", "/about", "/terms", "/pwa", "/articles"].map((path) => url(path)),
+  ...ARTICLES.map((a) => url(`/articles/${a.slug}`, a.updated)),
   ...CATEGORIES.map((c) => url(`/search?category=${c.value}`)),
   ...shops.map((s) => url(`/shop/${s.id}`, s.updated_at)),
   ...products.map((p) => url(`/product/${p.id}`, p.updated_at)),

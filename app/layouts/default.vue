@@ -320,6 +320,15 @@ onUnmounted(() => {
                 </NuxtLink>
               </li>
               <li>
+                <NuxtLink to="/articles" class="rounded-lg text-base">
+                  <Icon
+                    name="heroicons:book-open"
+                    class="text-base-content/90 text-xl"
+                  />
+                  教學文章
+                </NuxtLink>
+              </li>
+              <li>
                 <NuxtLink to="/about" class="rounded-lg text-base">
                   <Icon
                     name="material-symbols:info-outline-rounded"
@@ -623,6 +632,11 @@ onUnmounted(() => {
             </div>
             <div class="flex w-1/2 flex-col gap-2 text-sm sm:w-auto">
               <div class="text-base-content/90 text-lg font-semibold">關於</div>
+              <NuxtLink
+                to="/articles"
+                class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
+                >* 教學文章</NuxtLink
+              >
               <NuxtLink
                 to="/about"
                 class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
