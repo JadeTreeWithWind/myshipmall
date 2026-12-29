@@ -256,6 +256,11 @@ useHead({
         <p class="text-base-content/90 text-sm">
           輸入您的賣貨便賣場網址，系統將自動讀取並建立商城頁面
         </p>
+        <NuxtLink
+          to="/articles/import-shop"
+          class="text-primary mt-2 inline-block text-sm underline underline-offset-4"
+          >第一次匯入？看圖解教學</NuxtLink
+        >
       </div>
 
       <!-- ── 錯誤提示 ── -->
