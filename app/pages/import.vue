@@ -307,7 +307,7 @@ useHead({
               我已閱讀並同意
               <NuxtLink
                 to="/terms"
-                class="text-primary underline-offset-2 hover:underline"
+                class="text-primary underline underline-offset-2"
                 >服務條款</NuxtLink
               >
             </span>

@@ -336,7 +336,7 @@ useHead({
               <button
                 v-for="(img, idx) in images"
                 :key="img.id"
-                aria-label="更換預覽圖片"
+                :aria-label="`顯示第 ${idx + 1} 張圖片`"
                 class="h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 transition-all duration-200"
                 :class="
                   idx === activeImageIdx

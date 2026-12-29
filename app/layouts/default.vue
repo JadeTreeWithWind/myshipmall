@@ -107,7 +107,10 @@ function handleScroll() {
 // 偵聽器
 // 不管從哪裡打開聯絡視窗，都回到表單畫面；焦點跟著視窗走，鍵盤和讀屏才找得到
 watch(contactOpen, async (open) => {
-  if (!open) return focusBeforeContact?.focus();
+  if (!open) {
+    await nextTick(); // 等頁面解除 inert 才能取得焦點
+    return focusBeforeContact?.focus();
+  }
   contactSent.value = false;
   const opener = document.activeElement as HTMLElement | null;
   // 選單裡的按鈕不能還原焦點，daisyUI 的選單會跟著彈開
@@ -177,7 +180,9 @@ onUnmounted(() => {
     class="bg-page relative flex min-h-screen flex-col overflow-x-hidden pb-8 sm:pb-0"
   >
     <!-- ── Navbar ── -->
+    <!-- inert：聯絡視窗開著時，Tab 和讀屏不能跑到遮罩後面 -->
     <nav
+      :inert="contactOpen"
       class="bg-header text-header-content fixed top-0 z-50 w-full transition-transform duration-300"
       :class="
         navVisible ? 'translate-y-0' : '-translate-y-full sm:translate-y-0'
@@ -370,6 +375,7 @@ onUnmounted(() => {
 
     <!-- ── 手機底部導航列 ── -->
     <nav
+      :inert="contactOpen"
       aria-label="主要導覽"
       class="border-base-300 bg-base-100 fixed bottom-0 left-0 z-99 flex w-full items-end justify-around border-t pb-2 shadow-xl [view-transition-name:bottom-nav] sm:hidden"
     >
@@ -418,7 +424,7 @@ onUnmounted(() => {
     </nav>
 
     <!-- ── 頁面內容 ── -->
-    <main class="mt-14 flex-1 pb-16 sm:mt-20 sm:pb-0">
+    <main :inert="contactOpen" class="mt-14 flex-1 pb-16 sm:mt-20 sm:pb-0">
       <slot />
     </main>
 
@@ -440,6 +446,7 @@ onUnmounted(() => {
           v-if="contactOpen"
           ref="contactPanel"
           role="dialog"
+          aria-modal="true"
           aria-labelledby="contact-title"
           tabindex="-1"
           @keydown.esc="contactOpen = false"
@@ -573,7 +580,10 @@ onUnmounted(() => {
     </Teleport>
 
     <!-- ── Footer ── -->
-    <footer class="border-base-300/60 bg-base-100 border-t sm:mt-16">
+    <footer
+      :inert="contactOpen"
+      class="border-base-300/60 bg-base-100 border-t sm:mt-16"
+    >
       <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div
           class="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center"

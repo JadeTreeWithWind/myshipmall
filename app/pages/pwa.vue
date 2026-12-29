@@ -127,7 +127,11 @@ useHead({
           v-for="g in GUIDES"
           :key="g.id"
           class="tab btn btn-ghost"
-          :class="{ 'tab-active btn-active': activeTab === g.id }"
+          :class="
+            activeTab === g.id
+              ? 'tab-active btn-active'
+              : 'text-base-content/80'
+          "
           :aria-pressed="activeTab === g.id"
           @click="activeTab = g.id as typeof activeTab"
         >

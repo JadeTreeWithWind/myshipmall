@@ -12,6 +12,7 @@ useHead({
 
 <template>
   <div class="mx-auto min-h-dvh max-w-lg px-4 py-6">
+    <h1 class="sr-only">我的</h1>
     <!-- 使用者資訊卡；未登入時整張可點，還沒確認登入狀態前點了不動作 -->
     <component
       :is="user ? 'div' : 'button'"
