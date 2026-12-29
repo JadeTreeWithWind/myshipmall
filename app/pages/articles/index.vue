@@ -9,7 +9,7 @@ useHead({
   link: [{ rel: "canonical", href: `${siteUrl}/articles` }],
   meta: [
     { name: "description", content: DESC },
-    { property: "og:title", content: "賣貨便教學文章 | 賣貨便商城" },
+    { property: "og:title", content: "賣貨便教學文章 | 賣貨商城" },
     { property: "og:description", content: DESC },
     { property: "og:image", content: `${siteUrl}/og-image.png` },
     { property: "og:type", content: "website" },

@@ -150,7 +150,7 @@
     <p>
       可以看<NuxtLink to="/articles/get-more-views"
         >7 個增加賣場曝光的方法</NuxtLink
-      >，或直接把賣場<NuxtLink to="/import">免費匯入賣貨便商城</NuxtLink
+      >，或直接把賣場<NuxtLink to="/import">免費匯入賣貨商城</NuxtLink
       >。本站是非官方網站，和這三個平台都沒有合作關係。
     </p>
 

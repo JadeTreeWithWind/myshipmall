@@ -124,7 +124,7 @@
 
     <p>
       還在考慮要不要匯入？先看<NuxtLink to="/articles/why-import"
-        >匯入賣貨便商城有什麼好處</NuxtLink
+        >匯入賣貨商城有什麼好處</NuxtLink
       >。準備好了就<NuxtLink to="/import">開始匯入</NuxtLink>。
     </p>
   </ArticlePage>
