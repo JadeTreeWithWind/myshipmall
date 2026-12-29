@@ -38,18 +38,11 @@ useHead({
             author: publisher,
             publisher,
           },
-          {
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { name: "首頁", item: siteUrl },
-              { name: "教學文章", item: `${siteUrl}/articles` },
-              { name: article.title, item: url },
-            ].map((crumb, i) => ({
-              "@type": "ListItem",
-              position: i + 1,
-              ...crumb,
-            })),
-          },
+          breadcrumbLd([
+            ["首頁", siteUrl],
+            ["教學文章", `${siteUrl}/articles`],
+            [article.title, url],
+          ]),
         ],
       }),
     },
@@ -112,6 +105,20 @@ useHead({
 }
 .article :deep(a) {
   @apply underline underline-offset-4;
+}
+/* 教學截圖是手機畫面，電腦上不用放到整欄寬 */
+.article :deep(figure) {
+  @apply mx-auto my-6 max-w-xs;
+}
+.article :deep(figure img) {
+  @apply border-base-300 h-auto w-full rounded-2xl border;
+}
+.article :deep(figcaption) {
+  @apply text-base-content/80 mt-2 text-center text-sm;
+}
+/* 網址很長，手機上要能換行 */
+.article :deep(code) {
+  overflow-wrap: anywhere;
 }
 /* 內建的標題列灰字太淡，對比不足 */
 .article :deep(thead) {

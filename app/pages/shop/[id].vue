@@ -50,7 +50,7 @@ const { sentinel } = useInfiniteScroll(loadMore);
 const safeShopUrl = computed(() => safeMyshipUrl(shop.value?.shop_url));
 
 const shopDesc = computed(() =>
-  stripHtml(shop.value?.description || shop.value?.name || "").slice(0, 150),
+  toSummary(shop.value?.description || shop.value?.name || ""),
 );
 
 // 生命週期鉤子
@@ -80,11 +80,19 @@ useHead({
             type: "application/ld+json",
             innerHTML: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "Store",
-              name: shop.value.name,
-              description: shopDesc.value,
-              image: shop.value.image_url,
-              url: shopUrl,
+              "@graph": [
+                {
+                  "@type": "Store",
+                  name: shop.value.name,
+                  description: shopDesc.value,
+                  image: shop.value.image_url,
+                  url: shopUrl,
+                },
+                breadcrumbLd([
+                  ["首頁", config.public.siteUrl],
+                  [shop.value.name, shopUrl],
+                ]),
+              ],
             }),
           },
         ]

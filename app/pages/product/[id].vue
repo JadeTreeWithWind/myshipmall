@@ -46,10 +46,9 @@ let touchStart = { x: 0, y: 0 };
 const { contactOpen, contactForm } = useContact();
 
 // 計算屬性
-const productDesc = computed(() => {
-  const raw = product.value?.description || product.value?.name || "";
-  return stripHtml(raw).slice(0, 150);
-});
+const productDesc = computed(() =>
+  toSummary(product.value?.description || product.value?.name || ""),
+);
 
 const images = computed(() => {
   const imgs = [...(product.value?.product_images ?? [])].sort(
@@ -77,6 +76,11 @@ const visibleSpecs = computed(() =>
 
 const shop = computed(
   () => (product.value?.shops as unknown as ShopRef) ?? null,
+);
+
+// 由 ReviewList 載入；給搜尋結果顯示星等，沒有評論就不能寫
+const { data: reviewSummary } = useNuxtData<{ count: number; average: number }>(
+  `reviews-summary-${productId}`,
 );
 
 const buyUrl = computed(() => safeMyshipUrl(shop.value?.shop_url));
@@ -170,19 +174,39 @@ useHead({
           {
             type: "application/ld+json",
             innerHTML: JSON.stringify({
-              "@context": "https://schema.org/",
-              "@type": "Product",
-              name: product.value.name,
-              image: images.value.map((img) => img.url),
-              description: productDesc.value,
-              offers: {
-                "@type": "AggregateOffer",
-                availability: "https://schema.org/InStock",
-                priceCurrency: "TWD",
-                lowPrice: product.value.min_price,
-                highPrice: product.value.max_price,
-                offerCount: specs.value.length || 1,
-              },
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Product",
+                  name: product.value.name,
+                  url: productUrl,
+                  image: images.value.map((img) => img.url),
+                  description: productDesc.value,
+                  offers: {
+                    "@type": "AggregateOffer",
+                    availability: "https://schema.org/InStock",
+                    priceCurrency: "TWD",
+                    lowPrice: product.value.min_price,
+                    highPrice: product.value.max_price,
+                    offerCount: specs.value.length || 1,
+                  },
+                  aggregateRating: reviewSummary.value?.count
+                    ? {
+                        "@type": "AggregateRating",
+                        ratingValue: reviewSummary.value.average.toFixed(1),
+                        reviewCount: reviewSummary.value.count,
+                      }
+                    : undefined,
+                },
+                breadcrumbLd([
+                  ["首頁", config.public.siteUrl],
+                  [
+                    shop.value.name,
+                    `${config.public.siteUrl}/shop/${shop.value.id}`,
+                  ],
+                  [product.value.name, productUrl],
+                ]),
+              ],
             }),
           },
         ]

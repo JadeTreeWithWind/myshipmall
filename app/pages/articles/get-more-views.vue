@@ -12,9 +12,7 @@
       賣貨便幫你處理訂單、收款和寄件，但客人主要靠你自己分享連結帶進來。官網首頁沒有商品搜尋框，買家在那裡搜不到你的商品。
     </p>
     <p>
-      另外，賣貨便官網的
-      robots.txt（網站告訴搜尋引擎哪些頁面能讀的設定檔）目前是<strong>全站不開放讀取</strong>。所以就算商品寫得很完整，買家用
-      Google 也很難找到你的賣場頁面。
+      另外，買家用搜尋引擎找東西時，先看到的是頁面標題。賣場名稱如果只寫「賣場」或「下單用」，就算出現在結果裡，別人也看不出你在賣什麼。
     </p>
 
     <h2>1. 商品名稱寫買家會搜的字</h2>
@@ -54,6 +52,12 @@
       </li>
       <li>確認預覽沒問題，按「確認匯入」。</li>
     </ol>
+    <p>
+      每一步的截圖在<NuxtLink to="/articles/import-shop">匯入圖解教學</NuxtLink
+      >，想先知道優缺點就看<NuxtLink to="/articles/why-import"
+        >匯入的好處和限制</NuxtLink
+      >。
+    </p>
     <p>
       不用登入，也不收上架費或抽成。買家按下購買後，會回到你的賣貨便賣場下單。資料大約每週自動更新，急著更新就重新匯入一次。
     </p>
@@ -104,11 +108,6 @@
         <a href="https://myship.7-11.com.tw/Home/HelpCenter" rel="noopener"
           >賣貨便幫助中心</a
         >（圖片數量與尺寸、折價券）
-      </li>
-      <li>
-        <a href="https://myship.7-11.com.tw/robots.txt" rel="noopener"
-          >賣貨便官網的 robots.txt</a
-        >
       </li>
     </ul>
   </ArticlePage>
