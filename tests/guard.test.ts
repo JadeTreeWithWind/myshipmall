@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { safeMyshipUrl } from "../app/utils/safeUrl.ts";
 import { toIpBucket } from "../server/utils/guard.ts";
-import { requireText, toSearchKeyword } from "../server/utils/validate.ts";
+import {
+  requireSellerPermission,
+  requireText,
+  toSearchKeyword,
+} from "../server/utils/validate.ts";
 
 test("次數限制：IPv6 換後半段仍算同一個人，換網段才是別人", () => {
   assert.equal(toIpBucket("203.0.113.7"), "203.0.113.7");
@@ -39,4 +43,15 @@ test("資料庫存不了的字元會先拿掉，不會變成 500", () => {
   assert.equal(toSearchKeyword("\0"), "");
   // 剛好切在 emoji 中間
   assert.ok(toSearchKeyword(`${"a".repeat(49)}😀`).isWellFormed());
+});
+
+test("匯入：沒有確認賣家同意就擋下", () => {
+  // Nitro 裡是自動匯入的
+  Object.assign(globalThis, {
+    createError: (e: object) => Object.assign(new Error(), e),
+  });
+  assert.doesNotThrow(() => requireSellerPermission(true));
+  for (const value of [undefined, false, "true", 1]) {
+    assert.throws(() => requireSellerPermission(value), { statusCode: 400 });
+  }
 });

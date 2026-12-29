@@ -112,7 +112,7 @@ export async function verifyTurnstile(event: H3Event, token: string) {
 }
 
 /**
- * 讀取賣場與確認匯入共用的檢查：網址、人機驗證、次數限制、黑名單
+ * 讀取賣場與確認匯入共用的檢查：網址、賣家同意、人機驗證、次數限制、黑名單
  * @param event 目前的 request
  * @param endpoint 分開計數用的名稱
  * @param limit 每小時上限
@@ -126,6 +126,7 @@ export async function guardImport(
   const scrapeCache = getScrapeCache(event);
   const body = await readBody(event);
   const shopId = parseMyshipUrl(body?.url);
+  requireSellerPermission(body?.has_permission);
   const token = requireText(body?.turnstile_token, "人機驗證", 2048);
 
   await verifyTurnstile(event, token);
