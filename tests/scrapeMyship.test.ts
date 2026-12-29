@@ -89,3 +89,49 @@ test("認不出來的頁面：unreadable，不能當成關閉或空賣場", () =
     assert.equal(parse(html).status, "unreadable", name);
   }
 });
+
+test("說明裡的假商品不算數", () => {
+  const fake = productHtml.replace("P1", "OTHER_SHOP_PRODUCT");
+  // 多餘的結束標籤會讓假商品跑到說明區塊外面
+  for (const html of [
+    fake,
+    `</div></div>${fake}`,
+    `</div></div><div id="divGoodList">${fake}</div>`,
+    `<div id="divGoodList">${fake}`,
+  ]) {
+    assert.equal(parse(page("", html)).status, "empty", html);
+    const result = parse(page(productHtml, html));
+    assert.deepEqual(
+      result.status === "ok" && result.shop.products.map((p) => p.external_id),
+      ["P1"],
+      html,
+    );
+  }
+});
+
+test("商品資料格式不對：略過壞的部分，不會整頁失敗", () => {
+  const html = [
+    null,
+    {
+      ...PRODUCT,
+      Spec: [null, { Cgds_Id: "S1", Cgds_Price: "1,280" }],
+      Images: [{ Cgim_Ordering: 0 }, { Cgim_Image_Path: "b.jpg" }],
+    },
+    { ...PRODUCT, Cgdd_Id: "P2", Spec: "x", Images: {} },
+  ]
+    .map(
+      (p) =>
+        `<div class="product" data-product="${JSON.stringify(p).replaceAll('"', "&quot;")}"></div>`,
+    )
+    .join("");
+  const result = parse(page(html));
+  assert.equal(result.status, "ok");
+  if (result.status !== "ok") return;
+  const [first, second] = result.shop.products;
+  assert.deepEqual(
+    first?.specs.map((s) => s.price),
+    [1280],
+  );
+  assert.equal(first?.images.length, 1);
+  assert.deepEqual(second?.specs, []);
+});

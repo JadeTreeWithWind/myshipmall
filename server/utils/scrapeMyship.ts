@@ -125,20 +125,24 @@ export function parseFromHtml(
   descContainer?.querySelector("p")?.remove();
   const description = sanitize(descContainer?.innerHTML.trim() ?? "");
 
-  // 商品列表：只取 div.product，避免 .magnific-popup-ajax 上的重複 data-product
+  // 商品列表：只取 div.product，避免 .magnific-popup-ajax 上的重複 data-product。
+  // 只認最後一個 #divGoodList：說明排在它前面，又是賣家自己寫的 HTML，可能放假的商品或清單
+  const goodsList = root.querySelectorAll("#divGoodList").at(-1);
   const products: ProductData[] = [];
   const seen = new Set<string>();
 
-  for (const el of root.querySelectorAll("div.product[data-product]")) {
+  for (const el of goodsList?.querySelectorAll("div.product[data-product]") ??
+    []) {
     const raw = el.getAttribute("data-product");
     if (!raw) continue;
 
-    let p: Record<string, unknown>;
+    let p: Record<string, unknown> | null;
     try {
       p = JSON.parse(raw);
     } catch {
       continue;
     }
+    if (!p) continue;
 
     const externalId = str(p.Cgdd_Id);
     // 沒有 ID 就無法判斷是哪個商品，寫進資料庫會蓋掉別家的
@@ -153,8 +157,7 @@ export function parseFromHtml(
     const mainImage = goodsFirstImg ? `${imgBase}${goodsFirstImg}` : "";
 
     // 規格（JSON Spec array）
-    const rawSpecs = (p.Spec as any[]) || [];
-    const specs: SpecData[] = rawSpecs.map((s) => ({
+    const specs: SpecData[] = objects(p.Spec).map((s) => ({
       external_id: str(s.Cgds_Id || ""),
       name: str(s.Cgds_Spec || ""),
       price: num(s.Cgds_Price ?? 0),
@@ -164,13 +167,13 @@ export function parseFromHtml(
     }));
 
     // 商品圖片（JSON Images array）
-    const rawImages = (p.Images as any[]) || [];
-    const images: ImageData[] = rawImages
-      .sort((a, b) => (a.Cgim_Ordering ?? 0) - (b.Cgim_Ordering ?? 0))
+    const images: ImageData[] = objects(p.Images)
+      .filter((img) => img.Cgim_Image_Path)
       .map((img) => ({
         url: `${imgBase}${img.Cgim_Image_Path}`,
         ordering: num(img.Cgim_Ordering ?? 0),
-      }));
+      }))
+      .sort((a, b) => a.ordering - b.ordering);
 
     if (images.length === 0 && mainImage) {
       images.push({ url: mainImage, ordering: 0 });
@@ -201,7 +204,6 @@ export function parseFromHtml(
     ) {
       return { status: "closed" };
     }
-    const goodsList = root.querySelector("#divGoodList");
     // 商品區塊還在、裡面卻連一張圖都沒有，才可能是「開著但沒商品」
     if (goodsList && !goodsList.querySelector("img, .product")) {
       return { status: "empty" };
@@ -246,7 +248,15 @@ function str(val: unknown): string {
   return String(val).trim();
 }
 
+/** 整數；去掉千分位，否則 "1,280" 會變成 1。上限是資料庫 int 的最大值 */
 function num(val: unknown): number {
-  const n = parseInt(String(val ?? 0), 10);
-  return isNaN(n) ? 0 : n;
+  const n = parseInt(String(val ?? 0).replaceAll(",", ""), 10);
+  return isNaN(n) ? 0 : Math.min(n, 2_147_483_647);
+}
+
+/** 陣列裡的物件；不是陣列時為空 */
+function objects(val: unknown): Record<string, unknown>[] {
+  return Array.isArray(val)
+    ? val.filter((item) => item && typeof item === "object")
+    : [];
 }
