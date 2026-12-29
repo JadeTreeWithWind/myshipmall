@@ -170,7 +170,10 @@ export default defineNuxtConfig({
     },
   },
   icon: {
-    // 把用到的圖示打包進網站，不在執行時去外部抓（Cloudflare 上逾時會 500）
+    // 把用到的圖示打包進網站，不在執行時去外部抓（Cloudflare 上逾時會 500）。
+    // provider 要關掉：預設會公開 /api/_nuxt_icon，任何人都能叫伺服器去抓整套圖示，塞爆記憶體。
+    // 沒打包到的圖示會是空白，新圖示名稱要寫完整才掃得到
+    provider: "none",
     // 預設不掃 .ts，但 constants/text.ts 和 shared/utils/product.ts 裡有圖示名
     clientBundle: {
       scan: { globInclude: ["app/**/*.{vue,ts}", "shared/**/*.ts"] },
