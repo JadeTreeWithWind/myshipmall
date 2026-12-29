@@ -609,8 +609,10 @@ onUnmounted(() => {
               本站為獨立開發者建立的非官方展示平台，與統一超商、賣貨便官方無任何隸屬或合作關係。本站不販售商品、不經手金流，所有購買行為均導向賣貨便官方頁面完成。商品資訊由第三方匯入，本站不保證其準確性，實際內容請以賣貨便為準。
             </p>
           </div>
-          <div class="flex w-full flex-1 justify-between gap-4">
-            <div class="flex w-1/2 flex-col gap-2 text-sm sm:w-auto">
+          <div
+            class="flex w-full flex-1 justify-between gap-4 whitespace-nowrap"
+          >
+            <div class="flex flex-col gap-2 text-sm">
               <div class="text-base-content/90 text-lg font-semibold">功能</div>
               <NuxtLink
                 to="/import"
@@ -630,13 +632,33 @@ onUnmounted(() => {
                 >* 我的訊息</NuxtLink
               >
             </div>
-            <div class="flex w-1/2 flex-col gap-2 text-sm sm:w-auto">
-              <div class="text-base-content/90 text-lg font-semibold">關於</div>
+            <div class="flex flex-col gap-2 text-sm">
+              <div class="text-base-content/90 text-lg font-semibold">
+                教學文章
+              </div>
+              <NuxtLink
+                to="/articles/import-shop"
+                class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
+                >* 怎麼匯入</NuxtLink
+              >
+              <NuxtLink
+                to="/articles/how-to-buy"
+                class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
+                >* 怎麼購買</NuxtLink
+              >
+              <NuxtLink
+                to="/articles/avoid-scams"
+                class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
+                >* 分辨詐騙</NuxtLink
+              >
               <NuxtLink
                 to="/articles"
                 class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
-                >* 教學文章</NuxtLink
+                >* 全部文章</NuxtLink
               >
+            </div>
+            <div class="flex flex-col gap-2 text-sm">
+              <div class="text-base-content/90 text-lg font-semibold">關於</div>
               <NuxtLink
                 to="/about"
                 class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
