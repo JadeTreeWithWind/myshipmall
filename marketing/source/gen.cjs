@@ -1,0 +1,27 @@
+const fs=require('fs');
+let m=fs.readFileSync('more.html','utf8');
+const cut=m.indexOf('<div id="dessert-wide"');
+let h=m.slice(0,cut);
+h+=`<svg width="0" height="0" style="position:absolute"><symbol id="list" viewBox="0 0 100 100"><rect x="14" y="8" width="72" height="84" rx="10" fill="#cfe6e4"/><g fill="#e2557f"><rect x="24" y="20" width="18" height="18" rx="4"/><rect x="24" y="62" width="18" height="18" rx="4"/></g><rect x="24" y="41" width="18" height="18" rx="4" fill="#ffc24d"/><path d="M50 29h26M50 50h26M50 71h26" stroke="#1d7580" stroke-width="7" stroke-linecap="round"/></symbol><symbol id="check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#1d7580"/><path d="M30 52l14 14 27-30" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<style>.phone{position:absolute;border:14px solid #0d2227;border-radius:54px;background:#fff;overflow:hidden;box-shadow:0 24px 60px #0006}.phone img{display:block;width:100%}.t{position:absolute;font-weight:900;line-height:1.22;white-space:nowrap}.s{position:absolute;font-weight:700;white-space:nowrap}.c{left:0;width:100%;text-align:center}.lab{position:absolute;font-weight:900;text-align:center}</style>`;
+const pill=(st,c)=>`<div class="pill" style="${st};color:${c}">賣貨便商城</div>`;
+const P=[
+ ['mall-search','search-suggest',0,'#1d7580','#2f929c',['想找什麼？','打字就能找'],'商品和賣場，一起找'],
+ ['mall-product','product-top',0,'#a63a5f','#c25579',['先看圖片價格','喜歡再下單'],'到賣家的賣場付款取貨'],
+ ['mall-shop','shop-page',0,'#3d4f8f','#5265a8',['喜歡這間店？','整間慢慢逛'],'同一家的商品放一起'],
+ ['seller-find','search-clean',0,'#12353b','#1d5a63',['讓買家搜得到','你的商品'],'關鍵字、分類、價格都能找'],
+ ['seller-page','product-top',0,'#8a4a1f','#a9642f',['一件商品','一個網址'],'貼到社群，買家直接看'],
+ ['seller-shop','shop-page',0,'#4a3d7d','#6354a0',['你的賣場','多一頁可逛'],'訂單一樣在你的賣場'],
+];
+for(const [id,img,off,bg,b2,t,s] of P){
+ const ph=(l,tp,w,hh,r)=>`<div class="phone" style="left:${l}px;top:${tp}px;width:${w}px;height:${hh}px;transform:rotate(${r}deg)"><img src="${img}.webp" style="margin-top:${Math.round(off*w/360)}px"></div>`;
+ h+=`<div id="${id}-wide" class="ad" style="background:${bg};width:1200px;height:628px"><div class="blob" style="background:${b2};width:900px;height:900px;left:640px;top:-130px"></div><div class="t" style="left:64px;top:120px;font-size:84px">${t.join('<br>')}</div><div class="s" style="left:66px;top:352px;font-size:38px">${s}</div>${pill('left:64px;top:440px;font-size:32px;padding:12px 30px',bg)}${ph(745,56,360,760,4)}</div>`;
+ h+=`<div id="${id}-sq" class="ad" style="background:${bg};width:1200px;height:1200px"><div class="blob" style="background:${b2};width:1300px;height:1300px;left:-50px;top:470px"></div><div class="t c" style="top:64px;font-size:118px">${t.join('<br>')}</div><div class="s c" style="top:374px;font-size:52px">${s}</div>${ph(330,480,540,1000,0)}${pill('left:50%;transform:translateX(-50%);top:1080px;font-size:44px;padding:14px 44px;box-shadow:0 8px 24px #0005',bg)}</div>`;
+}
+const card=(i,l,t,w,r=0)=>`<div class="card" style="width:${w}px;height:${w}px;left:${l}px;top:${t}px;transform:rotate(${r}deg)"><svg><use href="#${i}"/></svg></div>`;
+const st=[['link','貼上網址'],['list','看預覽'],['check','按確認']];
+h+=`<div id="seller-steps-wide" class="ad" style="background:#1d7580;width:1200px;height:628px"><div class="t c" style="top:52px;font-size:84px">匯入賣場，3 步完成</div>${st.map(([i,l],k)=>card(i,135+k*350,206,230)+`<div class="lab" style="left:${75+k*350}px;width:350px;top:458px;font-size:46px">${k+1}. ${l}</div>`).join('')}<svg style="position:absolute;left:0;top:0;width:1200px;height:628px"><g fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M402 321h44m-18-18l18 18-18 18M752 321h44m-18-18l18 18-18 18"/></g></svg><div class="s c" style="top:540px;font-size:34px">賣貨便商城</div></div>`;
+h+=`<div id="seller-steps-sq" class="ad" style="background:#1d7580;width:1200px;height:1200px"><div class="t c" style="top:70px;font-size:128px">匯入 3 步完成</div>${st.map(([i,l],k)=>card(i,200,280+k*258,216)+`<div class="lab" style="left:480px;top:${342+k*258}px;font-size:84px;line-height:1.1">${k+1}. ${l}</div>`).join('')}${pill('left:50%;transform:translateX(-50%);top:1070px;font-size:44px;padding:14px 44px','#1d7580')}</div>`;
+h+=`<div id="seller-zero-wide" class="ad" style="background:#b03060;width:1200px;height:628px"><div class="blob" style="background:#c8527c;width:900px;height:900px;left:640px;top:-130px"></div><div class="t" style="left:64px;top:92px;font-size:178px;line-height:1.1">0 元</div><div class="t" style="left:66px;top:304px;font-size:62px">匯入免費，不抽成</div>${pill('left:64px;top:430px;font-size:32px;padding:12px 30px','#b03060')}<svg class="bag" style="width:350px;height:357px;left:770px;top:140px"><use href="#bag"/></svg>${card('coin',660,60,140,-9)}${card('box',1040,420,140,8)}</div>`;
+h+=`<div id="seller-zero-sq" class="ad" style="background:#b03060;width:1200px;height:1200px"><div class="blob" style="background:#c8527c;width:1300px;height:1300px;left:-50px;top:500px"></div><div class="t c" style="top:40px;font-size:270px;line-height:1.15">0 元</div><div class="t c" style="top:366px;font-size:92px">匯入免費，不抽成</div><svg class="bag" style="width:500px;height:510px;left:350px;top:530px"><use href="#bag"/></svg>${card('coin',90,640,200,-9)}${card('box',910,640,200,9)}${pill('left:50%;transform:translateX(-50%);top:1080px;font-size:44px;padding:14px 44px','#b03060')}</div>`;
+fs.writeFileSync('v3.html',h);
