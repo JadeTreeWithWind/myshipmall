@@ -669,6 +669,13 @@ onUnmounted(() => {
                 class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
                 >* 條款與免責</NuxtLink
               >
+              <a
+                href="https://github.com/JadeTreeWithWind/myshipmall"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
+                >* GitHub</a
+              >
             </div>
           </div>
         </div>
