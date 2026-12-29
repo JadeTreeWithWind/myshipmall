@@ -35,6 +35,7 @@ const {
   error: productsError,
   hasMore,
   loadMore,
+  refresh: refreshProducts,
 } = usePagedList<ProductCardData>(
   keys.products,
   (offset) =>
@@ -242,6 +243,13 @@ definePageMeta({ keepalive: { max: 5 } });
             productsError ? "載入失敗，請稍後再試" : "此商城目前沒有上架商品"
           }}
         </p>
+        <button
+          v-if="productsError"
+          class="btn btn-primary btn-sm mt-3"
+          @click="refreshProducts()"
+        >
+          重試
+        </button>
       </div>
 
       <!-- 無限捲動 sentinel -->
