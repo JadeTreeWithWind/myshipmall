@@ -20,7 +20,10 @@ useHead({
     { name: "description", content: ABOUT_DESC },
     { property: "og:title", content: "關於 賣貨商城" },
     { property: "og:description", content: ABOUT_DESC },
-    { property: "og:image", content: `${config.public.siteUrl}/og-image.png` },
+    {
+      property: "og:image",
+      content: `${config.public.siteUrl}/og-image.png?v=2`,
+    },
     { property: "og:type", content: "website" },
     { property: "og:url", content: `${config.public.siteUrl}/about` },
     { name: "twitter:card", content: "summary" },
