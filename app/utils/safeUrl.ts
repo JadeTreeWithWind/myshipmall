@@ -7,8 +7,11 @@ const ALLOWED_HOSTNAMES = ["myship.7-11.com.tw"];
 export function safeMyshipUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   try {
-    const { hostname } = new URL(url);
-    return ALLOWED_HOSTNAMES.includes(hostname) ? url : null;
+    // 只看網域不夠：javascript://myship.7-11.com.tw/ 的網域也符合
+    const { protocol, hostname } = new URL(url);
+    return protocol === "https:" && ALLOWED_HOSTNAMES.includes(hostname)
+      ? url
+      : null;
   } catch {
     return null;
   }

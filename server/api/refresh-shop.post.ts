@@ -1,3 +1,5 @@
+import type { H3Event } from "h3";
+
 interface ClaimedShop {
   id: string;
   external_id: string;
@@ -9,11 +11,7 @@ const MARK_FUNCTIONS = {
   empty: "mark_shop_empty",
 } as const;
 
-/**
- * 重抓 1 個最久沒檢查的商城，由資料庫排程呼叫（supabase/06_shop_refresh.sql）。
- * 不需要密鑰：不收任何參數，間隔限制在 claim_shop_to_refresh() 裡，外人多打也沒有效果。
- */
-export default defineEventHandler(async (event) => {
+async function refreshShop(event: H3Event) {
   const supabase = serviceClient(event);
 
   const claim = await supabase.rpc("claim_shop_to_refresh");
@@ -51,4 +49,15 @@ export default defineEventHandler(async (event) => {
       console.error("[refresh-shop] 看不懂的頁面", shop.external_id);
       return { status: "skipped" };
   }
+}
+
+/**
+ * 重抓 1 個最久沒檢查的商城，由資料庫排程呼叫（supabase/06_shop_refresh.sql）。
+ * 不需要密鑰：不收任何參數，間隔限制在 claim_shop_to_refresh() 裡，外人多打也沒有效果。
+ */
+export default defineEventHandler((event) => {
+  const work = refreshShop(event);
+  // 領到名額後就算對方斷線也要做完，否則外人領了就斷線，排程永遠輪不到
+  event.waitUntil(work.catch(() => {}));
+  return work;
 });
