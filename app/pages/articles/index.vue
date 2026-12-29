@@ -11,7 +11,7 @@ useHead({
     { name: "description", content: DESC },
     { property: "og:title", content: "賣貨便教學文章 | 賣貨商城" },
     { property: "og:description", content: DESC },
-    { property: "og:image", content: `${siteUrl}/og-image.png` },
+    { property: "og:image", content: `${siteUrl}/og-image.png?v=2` },
     { property: "og:type", content: "website" },
     { property: "og:url", content: `${siteUrl}/articles` },
     { name: "twitter:card", content: "summary" },

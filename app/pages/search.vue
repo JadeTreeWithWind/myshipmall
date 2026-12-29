@@ -123,13 +123,16 @@ useHead({
     { name: "description", content: SEARCH_DESC },
     { property: "og:title", content: "搜尋商品 — 賣貨商城" },
     { property: "og:description", content: SEARCH_DESC },
-    { property: "og:image", content: `${config.public.siteUrl}/og-image.png` },
+    {
+      property: "og:image",
+      content: `${config.public.siteUrl}/og-image.png?v=2`,
+    },
     { property: "og:type", content: "website" },
     { property: "og:url", content: pageUrl },
     { name: "twitter:card", content: "summary_large_image" },
     {
       name: "twitter:image",
-      content: `${config.public.siteUrl}/og-image.png`,
+      content: `${config.public.siteUrl}/og-image.png?v=2`,
     },
   ],
 });
