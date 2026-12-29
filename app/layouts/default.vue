@@ -11,7 +11,7 @@ const router = useRouter();
 const config = useRuntimeConfig();
 const { user, signIn, signOut, getToken } = useAuth();
 const { isAdmin, checkAdmin } = useAdminCheck();
-const { unreadReplies, loadMessages } = useMessages();
+const { messages, unreadReplies, loadMessages } = useMessages();
 
 // 常量宣告
 const SCROLL_UP_THRESHOLD = 60;
@@ -126,9 +126,13 @@ watch([contactOpen, user], () => {
 
 watch(
   () => user.value?.id,
-  (id) => {
-    if (id) checkAdmin();
-    else isAdmin.value = false;
+  (_, oldId) => {
+    // 換帳號或登出：上一個人的訊息和名稱都不能留
+    if (oldId) {
+      messages.value = null;
+      contactForm.value.name = "";
+    }
+    checkAdmin();
     loadMessages();
   },
   { immediate: true },

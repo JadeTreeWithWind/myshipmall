@@ -10,6 +10,8 @@ export type MyMessage = {
   anonymous: boolean;
 };
 
+let version = 0; // 只在瀏覽器用；較慢回來的舊結果要丟掉
+
 /**
  * 自己的聯絡訊息（訊息頁與選單紅點共用）
  * @returns 訊息（null = 還沒載入）、未讀回覆數、載入與標為已讀
@@ -29,16 +31,21 @@ export function useMessages() {
       messages.value = null;
       return;
     }
+    const current = ++version;
     failed.value = false;
     try {
       const token = await getToken();
       const data = await $fetch<MyMessage[]>("/api/messages", {
         headers: { authorization: `Bearer ${token}` },
       });
-      // 等待期間登出或換帳號，就不能放進畫面
-      if (user.value?.id === userId) messages.value = data;
+      // 等待期間登出、換帳號，或已有更新的結果，就不能放進畫面
+      if (user.value?.id === userId && current === version) {
+        messages.value = data;
+      }
     } catch {
-      if (user.value?.id === userId) failed.value = true;
+      if (user.value?.id === userId && current === version) {
+        failed.value = true;
+      }
     }
   }
 
@@ -52,6 +59,7 @@ export function useMessages() {
       });
       // 回覆剛被改過：重新載入，新版維持未讀
       if (!updated) return await loadMessages();
+      version++; // 標記前就送出的查詢還是未讀，不能蓋回來
       messages.value =
         messages.value?.map((m) =>
           m.id === id ? { ...m, reply_read_at: new Date().toISOString() } : m,

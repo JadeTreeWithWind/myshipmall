@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { SORT_OPTIONS } from "~/constants/text";
 
+// KeepAlive 靠元件名稱辨認；不取名的話和商品頁同樣叫 [id]，商品頁會跟著被保留，看到舊資料
+defineOptions({ name: "ShopPage" });
+
 // 常量宣告
 const route = useRoute();
 const config = useRuntimeConfig();
@@ -103,7 +106,7 @@ definePageMeta({ keepalive: { max: 5 } });
 
 <template>
   <div class="mx-auto max-w-7xl px-4 sm:px-6 sm:py-4">
-    <!-- 404 -->
+    <!-- 找不到或載入失敗 -->
     <div
       v-if="!shopPending && (shopError || !shop)"
       class="flex flex-col items-center gap-4 py-32 text-center"
@@ -112,8 +115,19 @@ definePageMeta({ keepalive: { max: 5 } });
         name="heroicons:face-frown"
         class="text-base-content/30 h-16 w-16"
       />
-      <p class="text-base-content/80">找不到此商城</p>
-      <NuxtLink to="/" class="btn btn-primary btn-sm">回首頁</NuxtLink>
+      <template v-if="shopError">
+        <p class="text-base-content/80">載入失敗，請稍後再試</p>
+        <button
+          class="btn btn-primary btn-sm"
+          @click="refreshNuxtData(Object.values(keys))"
+        >
+          重試
+        </button>
+      </template>
+      <template v-else>
+        <p class="text-base-content/80">找不到此商城</p>
+        <NuxtLink to="/" class="btn btn-primary btn-sm">回首頁</NuxtLink>
+      </template>
     </div>
 
     <template v-else>

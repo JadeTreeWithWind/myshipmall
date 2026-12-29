@@ -21,6 +21,7 @@ const {
   data: product,
   error: productError,
   pending,
+  refresh,
 } = useRecord(`product-${productId}`, () =>
   supabase
     .from("products")
@@ -41,7 +42,7 @@ const activeImageIdx = ref(0);
 const reviewListRef = ref<{ refresh: () => Promise<void> } | null>(null);
 const thumbsRef = ref<HTMLElement | null>(null);
 const specsExpanded = ref(false);
-const touchStartX = ref(0);
+let touchStart = { x: 0, y: 0 };
 const { contactOpen, contactForm } = useContact();
 
 // 計算屬性
@@ -102,11 +103,15 @@ function navigate(dir: "prev" | "next") {
 
 // Swipe
 function onTouchStart(e: TouchEvent) {
-  touchStartX.value = e.touches[0]!.clientX;
+  const { clientX: x, clientY: y } = e.touches[0]!;
+  touchStart = { x, y };
 }
 function onTouchEnd(e: TouchEvent) {
-  const diff = touchStartX.value - e.changedTouches[0]!.clientX;
-  if (Math.abs(diff) < 40) return;
+  const { clientX, clientY } = e.changedTouches[0]!;
+  const diff = touchStart.x - clientX;
+  // 斜著往下滑是在捲動頁面，不是要換圖
+  if (Math.abs(diff) < 40 || Math.abs(diff) < Math.abs(touchStart.y - clientY))
+    return;
   // diff > 0：手指往左滑 → 看下一張；diff < 0：手指往右滑 → 看上一張
   navigate(diff > 0 ? "next" : "prev");
 }
@@ -188,7 +193,7 @@ useHead({
 
 <template>
   <div class="relative mx-auto max-w-7xl px-4 sm:px-6 sm:py-4">
-    <!-- 404 -->
+    <!-- 找不到或載入失敗 -->
     <div
       v-if="!pending && (productError || !product)"
       class="flex flex-col items-center gap-4 py-32 text-center"
@@ -197,8 +202,14 @@ useHead({
         name="heroicons:face-frown"
         class="text-base-content/30 h-16 w-16"
       />
-      <p class="text-base-content/80">找不到此商品，可能已經下架</p>
-      <NuxtLink to="/" class="btn btn-primary btn-sm">回首頁</NuxtLink>
+      <template v-if="productError">
+        <p class="text-base-content/80">載入失敗，請稍後再試</p>
+        <button class="btn btn-primary btn-sm" @click="refresh()">重試</button>
+      </template>
+      <template v-else>
+        <p class="text-base-content/80">找不到此商品，可能已經下架</p>
+        <NuxtLink to="/" class="btn btn-primary btn-sm">回首頁</NuxtLink>
+      </template>
     </div>
 
     <!-- Skeleton -->
