@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { useSanitize } from "../app/composables/useSanitize.ts";
-import { stripHtml } from "../app/utils/format.ts";
+import { stripHtml, toSummary } from "../app/utils/format.ts";
 
 const { sanitize } = useSanitize();
 
@@ -28,4 +28,10 @@ test("圖片延後載入，危險內容會被移除", () => {
 test("純文字會還原跳脫字元，而且只還原一次", () => {
   assert.equal(stripHtml("<p>A&nbsp;&amp;&nbsp;B</p>"), "A & B");
   assert.equal(stripHtml("&amp;lt;"), "&lt;");
+});
+
+test("摘要剛好切在 emoji 時，不會留下半個字元", () => {
+  const summary = toSummary("字".repeat(149) + "🧸🧸");
+  assert.equal(summary, "字".repeat(149) + "🧸");
+  assert.ok(summary.isWellFormed());
 });

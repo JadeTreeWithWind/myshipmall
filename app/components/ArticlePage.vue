@@ -38,18 +38,11 @@ useHead({
             author: publisher,
             publisher,
           },
-          {
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { name: "首頁", item: siteUrl },
-              { name: "教學文章", item: `${siteUrl}/articles` },
-              { name: article.title, item: url },
-            ].map((crumb, i) => ({
-              "@type": "ListItem",
-              position: i + 1,
-              ...crumb,
-            })),
-          },
+          breadcrumbLd([
+            ["首頁", siteUrl],
+            ["教學文章", `${siteUrl}/articles`],
+            [article.title, url],
+          ]),
         ],
       }),
     },

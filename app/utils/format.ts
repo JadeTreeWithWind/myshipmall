@@ -68,3 +68,11 @@ export const stripHtml = (html: string) =>
   html
     .replace(/<[^>]+>/g, "")
     .replace(/&(?:nbsp|lt|gt|quot|#39|amp);/g, (entity) => ENTITIES[entity]!);
+
+/**
+ * 給搜尋結果和分享預覽用的摘要，最多 150 字；不會切出亂碼，但組合 emoji（例如全家福）可能只剩一部分
+ * @param html HTML 字串
+ * @returns 純文字
+ */
+export const toSummary = (html: string) =>
+  [...stripHtml(html)].slice(0, 150).join("");
