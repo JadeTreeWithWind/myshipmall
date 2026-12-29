@@ -11,15 +11,14 @@ interface KV {
 }
 
 /**
- * 取得 Cloudflare KV
+ * 取得存匯入預覽的 Cloudflare KV（binding 在 wrangler.toml）
  * @param event 目前的 request
- * @param name wrangler.toml 裡的 binding 名稱
  * @returns KV，沒綁定時丟出 500
  */
-export function getKV(event: H3Event, name: "SCRAPE_CACHE" | "RATE_LIMIT"): KV {
-  const kv = event.context.cloudflare?.env?.[name];
+function getScrapeCache(event: H3Event): KV {
+  const kv = event.context.cloudflare?.env?.SCRAPE_CACHE;
   if (!kv) {
-    console.error(`KV binding ${name} 未設定`);
+    console.error("KV binding SCRAPE_CACHE 未設定");
     throw createError({
       statusCode: 500,
       message: "系統忙碌中，請稍後再試",
@@ -42,8 +41,25 @@ export function clientIp(event: H3Event) {
 }
 
 /**
- * 每 IP 每小時的次數限制，存在 KV。
- * ponytail: KV 讀寫不是原子操作，同時大量請求可能超量；要嚴格限制請加 Cloudflare WAF Rate Limiting。
+ * 計算次數用的 IP。IPv6 一條線路就有一整段（/64）可以隨便換，要整段算同一個人
+ * @param ip 訪客 IP
+ * @returns IPv4 原樣回傳；IPv6 只留前 64 bits
+ */
+export function toIpBucket(ip: string) {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head = "", tail] = ip.split("::");
+  const left = head.split(":").filter(Boolean);
+  const right = tail?.split(":").filter(Boolean) ?? [];
+  const zeros = Array(Math.max(0, 8 - left.length - right.length)).fill("0");
+  return [...left, ...zeros, ...right]
+    .slice(0, 4)
+    .map((group) => parseInt(group, 16).toString(16))
+    .join(":");
+}
+
+/**
+ * 每 IP 每小時的次數限制。由資料庫加一並判斷（supabase/11_rate_limit.sql），
+ * 同時送很多請求也不會超量。
  * @param event 目前的 request
  * @param endpoint 分開計數用的名稱
  * @param limit 每小時上限，超過丟出 429
@@ -53,22 +69,17 @@ export async function checkRateLimit(
   endpoint: string,
   limit: number,
 ) {
-  const kv = getKV(event, "RATE_LIMIT");
-  const hour = Math.floor(Date.now() / 3_600_000);
-  const key = `rate_limit:${clientIp(event)}:${endpoint}:${hour}`;
-  const count = Number(await kv.get(key)) || 0;
-
-  if (count >= limit) {
+  const { data: isAllowed, error } = await serviceClient(event).rpc(
+    "hit_rate_limit",
+    { p_key: `${endpoint}:${toIpBucket(clientIp(event))}`, p_limit: limit },
+  );
+  if (error) throw dbError(error);
+  if (!isAllowed) {
     throw createError({
       statusCode: 429,
       message: `請求過於頻繁，請稍後再試（每小時限制 ${limit} 次）`,
     });
   }
-
-  // KV 同一個 key 每秒只能寫一次，寫入失敗不該擋住正常使用者
-  await kv
-    .put(key, String(count + 1), { expirationTtl: 3600 })
-    .catch((e) => console.error("[rate-limit]", e));
 }
 
 /**
@@ -112,7 +123,7 @@ export async function guardImport(
   endpoint: string,
   limit: number,
 ) {
-  const scrapeCache = getKV(event, "SCRAPE_CACHE");
+  const scrapeCache = getScrapeCache(event);
   const body = await readBody(event);
   const shopId = parseMyshipUrl(body?.url);
   const token = requireText(body?.turnstile_token, "人機驗證", 2048);

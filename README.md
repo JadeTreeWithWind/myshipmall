@@ -59,7 +59,7 @@
 ### 📥 商城匯入
 
 - 無需登入，任何人皆可使用，雙層防濫用保護
-- Cloudflare Turnstile（擋機器人）+ Workers KV Rate Limit（擋人工濫用）
+- Cloudflare Turnstile（擋機器人）+ 資料庫計次的 IP 頻率限制（擋人工濫用，`supabase/11_rate_limit.sql`）
 - 匯入流程：輸入網址 → Scrape 結果存入 KV（10 分鐘快取）→ 預覽確認 → 原子性寫入 DB
 - 重複匯入同一賣場執行 upsert；原有商品若不在新資料中則標記為下架（保留歷史評論與點擊）
 
@@ -72,26 +72,27 @@
 ### 🔥 熱門度機制
 
 - 點擊商品詳細頁的「購買」按鈕觸發記錄
-- 同一 IP 對同一商品每小時最多記錄 3 次，防止刷熱度
+- 同一 IP 每小時對同一商品最多記錄 3 次、全站最多 200 次，防止刷熱度
 - 每次點擊的份量每 30 天減半，存在 `hot_score` 欄位，排序時不做子查詢
 
 ---
 
 ## 🏗️ 技術架構
 
-| 層級                  | 技術                                    | 說明                                    |
-| --------------------- | --------------------------------------- | --------------------------------------- |
-| **前端框架**          | Nuxt 4 + Vue 3                          | SSR/SSG 支援，SEO 友好                  |
-| **UI**                | Tailwind CSS v4 + DaisyUI               | Mobile First，湖水綠、酒紅、深色主題    |
-| **後端**              | Nuxt Server Routes → Cloudflare Workers | `/server/api/` 自動部署為 Workers       |
-| **資料庫**            | Supabase (PostgreSQL)                   | 資料儲存 + Auth + pg_trgm               |
-| **身份驗證**          | Supabase Auth（Google OAuth）           | 評論與我的訊息                          |
-| **HTML 解析**         | node-html-parser                        | 抓取賣貨便賣場頁面                      |
-| **搜尋**              | PostgreSQL Trigram                      | 中文模糊搜尋                            |
-| **快取 / Rate Limit** | Cloudflare Workers KV                   | Scrape 暫存（TTL 10 分鐘）+ IP 頻率限制 |
-| **防機器人**          | Cloudflare Turnstile                    | Invisible Mode，使用者無感              |
-| **部署**              | Cloudflare Pages + Workers              | 全球 CDN                                |
-| **PWA**               | @vite-pwa/nuxt                          | 支援安裝至裝置、管理員回覆的手機通知    |
+| 層級           | 技術                                    | 說明                                 |
+| -------------- | --------------------------------------- | ------------------------------------ |
+| **前端框架**   | Nuxt 4 + Vue 3                          | SSR/SSG 支援，SEO 友好               |
+| **UI**         | Tailwind CSS v4 + DaisyUI               | Mobile First，湖水綠、酒紅、深色主題 |
+| **後端**       | Nuxt Server Routes → Cloudflare Workers | `/server/api/` 自動部署為 Workers    |
+| **資料庫**     | Supabase (PostgreSQL)                   | 資料儲存 + Auth + pg_trgm            |
+| **身份驗證**   | Supabase Auth（Google OAuth）           | 評論與我的訊息                       |
+| **HTML 解析**  | node-html-parser                        | 抓取賣貨便賣場頁面                   |
+| **搜尋**       | PostgreSQL Trigram                      | 中文模糊搜尋                         |
+| **快取**       | Cloudflare Workers KV                   | Scrape 暫存（TTL 10 分鐘）           |
+| **Rate Limit** | Supabase (PostgreSQL)                   | 每 IP 每小時的次數限制               |
+| **防機器人**   | Cloudflare Turnstile                    | Invisible Mode，使用者無感           |
+| **部署**       | Cloudflare Pages + Workers              | 全球 CDN                             |
+| **PWA**        | @vite-pwa/nuxt                          | 支援安裝至裝置、管理員回覆的手機通知 |
 
 ---
 
