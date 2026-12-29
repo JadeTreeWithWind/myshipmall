@@ -501,7 +501,7 @@ onUnmounted(() => {
                   aria-label="你的名稱"
                   maxlength="100"
                   required
-                  class="input input-lg input-bordered w-full"
+                  class="input input-lg w-full"
                 />
                 <input
                   v-if="!user"
@@ -511,13 +511,13 @@ onUnmounted(() => {
                   aria-label="電子郵件"
                   maxlength="254"
                   required
-                  class="input input-lg input-bordered w-full"
+                  class="input input-lg w-full"
                 />
                 <select
                   v-model="contactForm.subject"
                   aria-label="主旨"
                   required
-                  class="select select-lg select-bordered w-full cursor-pointer"
+                  class="select select-lg w-full cursor-pointer"
                 >
                   <option value="" disabled>選擇主旨</option>
                   <option
@@ -535,7 +535,7 @@ onUnmounted(() => {
                   maxlength="5000"
                   required
                   rows="5"
-                  class="textarea textarea-lg textarea-bordered w-full resize-none"
+                  class="textarea textarea-lg w-full resize-none"
                 />
                 <button
                   type="submit"

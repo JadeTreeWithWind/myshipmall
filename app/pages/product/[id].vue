@@ -505,7 +505,7 @@ useHead({
         </div>
         <ExternalLinkGuard>
           <div
-            class="prose prose-sm bg-base-100 border-base-300/60 max-w-none rounded-2xl border p-6"
+            class="prose bg-base-100 border-base-300/60 max-w-none rounded-2xl border p-6"
             v-html="sanitize(product.description)"
           />
         </ExternalLinkGuard>

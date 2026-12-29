@@ -288,7 +288,7 @@ useHead({
               v-model.trim="url"
               type="url"
               placeholder="https://myship.7-11.com.tw/general/detail/GM..."
-              class="input input-bordered bg-base-100 focus:border-primary/60 w-full"
+              class="input bg-base-100 focus:border-primary/60 w-full"
               :class="{ 'input-error': urlError }"
               @keyup.enter="handleScrape"
             />

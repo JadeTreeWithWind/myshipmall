@@ -186,7 +186,7 @@ definePageMeta({ keepalive: { max: 5 } });
           <!-- 商城描述 -->
           <ExternalLinkGuard v-if="shop?.description">
             <div
-              class="prose prose-sm text-base-content/80 border-base-300/50 mt-5 max-w-none border-t pt-5 text-sm sm:text-base"
+              class="prose text-base-content/80 border-base-300/50 mt-5 max-w-none border-t pt-5 text-sm sm:text-base"
               v-html="sanitize(shop.description)"
             />
           </ExternalLinkGuard>
@@ -201,7 +201,7 @@ definePageMeta({ keepalive: { max: 5 } });
         <select
           v-model="sort"
           aria-label="排序方式"
-          class="select select-bordered bg-base-100 focus:border-primary/60 cursor-pointer"
+          class="select bg-base-100 focus:border-primary/60 cursor-pointer"
         >
           <option v-for="o in SORT_OPTIONS" :key="o.value" :value="o.value">
             {{ o.label }}

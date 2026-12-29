@@ -455,7 +455,7 @@ async function handleRefresh() {
                 :disabled="replySending"
                 aria-label="回覆內容"
                 placeholder="回覆內容..."
-                class="textarea textarea-bordered w-full resize-none"
+                class="textarea w-full resize-none"
               />
               <div class="flex flex-wrap items-center gap-3">
                 <button
