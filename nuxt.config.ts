@@ -1,4 +1,9 @@
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
+
+const supabaseStub = fileURLToPath(
+  new URL("./app/stubs/supabase.ts", import.meta.url),
+);
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -95,6 +100,12 @@ export default defineNuxtConfig({
   css: ["@/assets/main.css"],
   vite: {
     plugins: [tailwindcss()],
+    resolve: {
+      alias: {
+        "@supabase/realtime-js": supabaseStub,
+        "@supabase/storage-js": supabaseStub,
+      },
+    },
   },
   pwa: {
     registerType: "autoUpdate",
@@ -151,14 +162,6 @@ export default defineNuxtConfig({
             cacheName: "google-fonts",
             // 中文字型切成上百個小檔，上限太低會一直刪掉又重抓
             expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 365 },
-          },
-        },
-        {
-          urlPattern: /\.(png|jpg|jpeg|svg|webp|avif)$/i,
-          handler: "StaleWhileRevalidate",
-          options: {
-            cacheName: "images",
-            expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
           },
         },
       ],

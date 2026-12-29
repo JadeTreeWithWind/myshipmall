@@ -29,7 +29,7 @@ const {
       `
       id, name, description, main_image, min_price, max_price, click_count,
       shops!inner(id, name, shop_url, updated_at),
-      product_specs(id, name, price, sale_price, image, stock),
+      product_specs(id, name, price, sale_price),
       product_images(id, url, ordering)
     `,
     )
