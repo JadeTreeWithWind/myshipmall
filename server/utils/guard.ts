@@ -112,7 +112,7 @@ export async function verifyTurnstile(event: H3Event, token: string) {
 }
 
 /**
- * 讀取賣場與確認匯入共用的檢查：網址、人機驗證、次數限制
+ * 讀取賣場與確認匯入共用的檢查：網址、人機驗證、次數限制、黑名單
  * @param event 目前的 request
  * @param endpoint 分開計數用的名稱
  * @param limit 每小時上限
@@ -130,6 +130,20 @@ export async function guardImport(
 
   await verifyTurnstile(event, token);
   await checkRateLimit(event, endpoint, limit);
+
+  // 真正擋下寫入的是資料庫（supabase/12_blocked_shops.sql），這裡是為了提早說明原因
+  const { data: blocked, error } = await serviceClient(event)
+    .from("blocked_shops")
+    .select("external_id")
+    .eq("external_id", shopId)
+    .maybeSingle();
+  if (error) throw dbError(error);
+  if (blocked) {
+    throw createError({
+      statusCode: 403,
+      message: "這個賣場違反使用條款，已被封鎖，無法匯入",
+    });
+  }
 
   return { shopId, scrapeCache, cacheKey: `scrape:${shopId}` };
 }

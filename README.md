@@ -61,6 +61,7 @@
 - 無需登入，任何人皆可使用，雙層防濫用保護
 - Cloudflare Turnstile（擋機器人）+ 資料庫計次的 IP 頻率限制（擋人工濫用，`supabase/11_rate_limit.sql`）
 - 匯入流程：輸入網址 → Scrape 結果存入 KV（10 分鐘快取）→ 預覽確認 → 原子性寫入 DB
+- 違規賣場可加入黑名單：在 Supabase 的 `blocked_shops` 新增賣場編號，會刪除該賣場並擋下之後的匯入（`supabase/12_blocked_shops.sql`）
 - 重複匯入同一賣場執行 upsert；原有商品若不在新資料中則標記為下架（保留歷史評論與點擊）
 
 ### ⭐ 評論系統
