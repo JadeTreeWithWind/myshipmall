@@ -29,8 +29,11 @@ export async function requireUser(event: H3Event) {
     data: { user },
     error,
   } = await serviceClient(event).auth.getUser(token);
-  // 驗證服務連不上或故障，不能說成登入失效
-  if (error && !(error.status && error.status < 500)) throw dbError(error);
+  // 驗證服務連不上、故障或太忙（429），不能說成登入失效
+  const status = error?.status ?? 0;
+  if (error && (status < 400 || status === 429 || status >= 500)) {
+    throw dbError(error);
+  }
   if (error || !user) {
     throw createError({ statusCode: 401, message: "登入已失效，請重新登入" });
   }
