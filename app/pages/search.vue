@@ -121,7 +121,7 @@ useHead({
   link: [{ rel: "canonical", href: pageUrl }],
   meta: [
     { name: "description", content: SEARCH_DESC },
-    { property: "og:title", content: "搜尋商品 — 賣貨便商城" },
+    { property: "og:title", content: "搜尋商品 — 賣貨商城" },
     { property: "og:description", content: SEARCH_DESC },
     { property: "og:image", content: `${config.public.siteUrl}/og-image.png` },
     { property: "og:type", content: "website" },

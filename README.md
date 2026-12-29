@@ -2,7 +2,7 @@
   <img src="public/favicon.png" alt="myshipmall Logo" width="120" height="120">
 </p>
 
-<h1 align="center">賣貨便商城 — 賣貨便自架商城</h1>
+<h1 align="center">賣貨商城 — 賣貨便自架商城</h1>
 
 <p align="center">
   <strong>為賣貨便（7-11 myship）賣家打造的商品展示網站</strong>
@@ -59,7 +59,7 @@
 
 ### 📥 商城匯入
 
-- 無需登入，任何人皆可使用，雙層防濫用保護
+- 無需登入；匯入前必須確認是賣家本人或已取得賣家同意（前後端都檢查），雙層防濫用保護
 - Cloudflare Turnstile（擋機器人）+ 資料庫計次的 IP 頻率限制（擋人工濫用，`supabase/11_rate_limit.sql`）
 - 匯入流程：輸入網址 → Scrape 結果存入 KV（10 分鐘快取）→ 預覽確認 → 原子性寫入 DB
 - 違規賣場可加入黑名單：在 Supabase 的 `blocked_shops` 新增賣場編號，會刪除該賣場並擋下之後的匯入（`supabase/12_blocked_shops.sql`）
@@ -104,7 +104,7 @@
 
 1. 前往 `/import` 頁面
 2. 貼上賣貨便賣場網址（格式：`https://myship.7-11.com.tw/general/detail/GM...`）
-3. 勾選同意服務條款，點擊「讀取賣場資料」（自動進行人機驗證）
+3. 勾選「賣家本人或已取得同意」和服務條款，點擊「讀取賣場資料」（自動進行人機驗證）
 4. 確認預覽內容後點擊「確認匯入」
 
 ### 2. 搜尋商品

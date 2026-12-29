@@ -44,6 +44,7 @@ const importResult = ref<{
 const turnstileWidgetId = ref<string | null>(null);
 const turnstileContainer = ref<HTMLElement | null>(null);
 const agreedToTerms = ref(false);
+const hasPermission = ref(false);
 let turnstileScript: Promise<void> | undefined;
 
 // 核心邏輯與函數
@@ -124,7 +125,7 @@ function validateUrl(): boolean {
 }
 
 async function handleScrape() {
-  if (loading.value || !agreedToTerms.value) return;
+  if (loading.value || !agreedToTerms.value || !hasPermission.value) return;
   if (!validateUrl()) return;
   loading.value = true;
   errorMsg.value = "";
@@ -135,7 +136,11 @@ async function handleScrape() {
     const data = await minLoadingTime(
       $fetch<ShopData>("/api/scrape", {
         method: "POST",
-        body: { url: url.value, turnstile_token: token },
+        body: {
+          url: url.value,
+          turnstile_token: token,
+          has_permission: hasPermission.value,
+        },
       }),
     );
 
@@ -165,7 +170,11 @@ async function handleConfirmImport() {
         product_count: number;
       }>("/api/confirm-import", {
         method: "POST",
-        body: { url: url.value, turnstile_token: token },
+        body: {
+          url: url.value,
+          turnstile_token: token,
+          has_permission: hasPermission.value,
+        },
       }),
     );
 
@@ -195,6 +204,7 @@ function resetToInput() {
   phase.value = PAGE_PHASE.INPUT;
   previewData.value = null;
   importResult.value = null;
+  hasPermission.value = false; // 每個賣場都要重新確認
   errorMsg.value = "";
 }
 
@@ -215,13 +225,13 @@ useHead({
     {
       name: "description",
       content:
-        "輸入您的賣貨便賣場網址，將賣場商品一鍵匯入 賣貨便商城，建立您的專屬商城頁面。",
+        "輸入您的賣貨便賣場網址，將賣場商品一鍵匯入 賣貨商城，建立您的專屬商城頁面。",
     },
-    { property: "og:title", content: "匯入賣場 — 賣貨便商城" },
+    { property: "og:title", content: "匯入賣場 — 賣貨商城" },
     {
       property: "og:description",
       content:
-        "輸入您的賣貨便賣場網址，將賣場商品一鍵匯入 賣貨便商城，建立您的專屬商城頁面。",
+        "輸入您的賣貨便賣場網址，將賣場商品一鍵匯入 賣貨商城，建立您的專屬商城頁面。",
     },
     { property: "og:image", content: `${config.public.siteUrl}/og-image.png` },
     { name: "twitter:card", content: "summary_large_image" },
@@ -304,6 +314,17 @@ useHead({
 
           <label class="ml-1 flex cursor-pointer items-start gap-2 text-sm">
             <input
+              v-model="hasPermission"
+              type="checkbox"
+              class="checkbox checkbox-primary checkbox-sm mt-0.5 shrink-0"
+            />
+            <span class="text-base-content/80">
+              我是這個賣場的賣家，或已取得賣家同意
+            </span>
+          </label>
+
+          <label class="ml-1 flex cursor-pointer items-start gap-2 text-sm">
+            <input
               v-model="agreedToTerms"
               type="checkbox"
               class="checkbox checkbox-primary checkbox-sm mt-0.5 shrink-0"
@@ -320,7 +341,7 @@ useHead({
 
           <button
             class="btn btn-primary w-full cursor-pointer rounded-xl"
-            :disabled="loading || !agreedToTerms"
+            :disabled="loading || !agreedToTerms || !hasPermission"
             @click="handleScrape"
           >
             <span v-if="loading" class="loading loading-spinner loading-sm" />

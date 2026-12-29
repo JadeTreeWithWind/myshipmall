@@ -33,25 +33,25 @@
         src="~/assets/articles/import-url.webp"
         alt="匯入賣場頁面，紅框標出要貼上網址的賣場網址欄位"
         width="780"
-        height="942"
+        height="1018"
         loading="lazy"
       />
       <figcaption>把網址貼在紅框的欄位</figcaption>
     </figure>
 
-    <h2>步驟 3：勾選同意，按「讀取賣場資料」</h2>
+    <h2>步驟 3：勾選確認，按「讀取賣場資料」</h2>
     <p>
-      先勾選同意服務條款，按鈕才能按。有時會出現人機驗證，照畫面點一下就好。讀取通常只要幾秒，商品很多的賣場會久一點。
+      兩個框都要勾，按鈕才能按：確認你是賣家或已取得賣家同意，以及同意服務條款。有時會出現人機驗證，照畫面點一下就好。讀取通常只要幾秒，商品很多的賣場會久一點。
     </p>
     <figure>
       <img
         src="~/assets/articles/import-read.webp"
-        alt="紅框標出同意服務條款的勾選框，以及讀取賣場資料按鈕"
+        alt="紅框標出兩個勾選框（賣家同意、服務條款）和讀取賣場資料按鈕"
         width="780"
-        height="942"
+        height="1018"
         loading="lazy"
       />
-      <figcaption>先打勾，再按按鈕</figcaption>
+      <figcaption>兩個都打勾，再按按鈕</figcaption>
     </figure>
 
     <h2>步驟 4：檢查預覽，按「確認匯入」</h2>
@@ -96,7 +96,7 @@
         src="~/assets/articles/import-error.webp"
         alt="網址後面多了 ?fbclid=abc，欄位下方出現紅字：格式不正確"
         width="780"
-        height="1056"
+        height="1134"
         loading="lazy"
       />
       <figcaption>網址後面有多餘的字，就會看到這個紅字</figcaption>
@@ -124,7 +124,7 @@
 
     <p>
       還在考慮要不要匯入？先看<NuxtLink to="/articles/why-import"
-        >匯入賣貨便商城有什麼好處</NuxtLink
+        >匯入賣貨商城有什麼好處</NuxtLink
       >。準備好了就<NuxtLink to="/import">開始匯入</NuxtLink>。
     </p>
   </ArticlePage>

@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  .ad { position: relative; overflow: hidden; background: #1d7580; color: #fff; }
+  .blob { position: absolute; border-radius: 50%; background: #2a858f; }
+  .bag { position: absolute; }
+  .card { position: absolute; background: #fff; border-radius: 22%; display: grid; place-items: center; box-shadow: 0 14px 34px #12353b55; }
+  .card svg { width: 62%; height: 62%; }
+  h1 { font-weight: 900; line-height: 1.15; }
+  #sq { width: 1200px; height: 1200px; }
+  #clean { width: 1200px; height: 628px; }
+  #cleansq { width: 1200px; height: 1200px; }
+</style>
+<svg width="0" height="0" style="position: absolute">
+  <symbol id="bag" viewBox="106 98 300 306">
+    <path d="M196 196v-24a60 60 0 0 1 120 0v24" fill="none" stroke="#fff" stroke-width="22" />
+    <path fill="#fff" d="M134 212h244l-12 158a30 30 0 0 1-30 28H176a30 30 0 0 1-30-28z" />
+    <path fill="#cfe6e4" d="M134 212h244l-3.6 48a28 28 0 0 1-34.4-10a28 28 0 0 1-56 0a28 28 0 0 1-56 0a28 28 0 0 1-56 0a28 28 0 0 1-34.4 10z" />
+    <path fill="#e2557f" d="M116 202q0-18 18-18H172V228a28 28 0 0 1-56 0z" />
+    <path fill="#fff" d="M172 184H228V228a28 28 0 0 1-56 0z" />
+    <path fill="#e2557f" d="M228 184H284V228a28 28 0 0 1-56 0z" />
+    <path fill="#fff" d="M284 184H340V228a28 28 0 0 1-56 0z" />
+    <path fill="#e2557f" d="M340 184H378q18 0 18 18V228a28 28 0 0 1-56 0z" />
+    <circle cx="212" cy="308" r="13" fill="#12353b" /><circle cx="300" cy="308" r="13" fill="#12353b" />
+    <path d="M218 336q38 38 76 0" fill="none" stroke="#12353b" stroke-width="17" stroke-linecap="round" />
+  </symbol>
+  <symbol id="cake" viewBox="0 0 100 100">
+    <path d="M12 58h76v26a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z" fill="#f6d9a8" /><path d="M12 66h76v7H12z" fill="#fff3dc" />
+    <path d="M12 48a14 14 0 0 1 14-14h48a14 14 0 0 1 14 14v14a9.500 9.500 0 0 1-19 0a9.500 9.500 0 0 1-19 0a9.500 9.500 0 0 1-19 0a9.500 9.500 0 0 1-19 0z" fill="#e2557f" />
+    <circle cx="50" cy="25" r="10" fill="#b03060" /><path d="M50 16q2-9 10-11" stroke="#1d7580" stroke-width="3.500" fill="none" stroke-linecap="round" />
+  </symbol>
+  <symbol id="cup" viewBox="0 0 100 100">
+    <path d="M14 40h56v32a18 18 0 0 1-18 18H32a18 18 0 0 1-18-18z" fill="#1d7580" /><path d="M14 50h56v10H14z" fill="#7fd0c8" />
+    <path d="M70 48h6a12 12 0 0 1 0 24h-6" fill="none" stroke="#1d7580" stroke-width="7" />
+    <path d="M32 30q-6-8 0-16M50 30q-6-8 0-16" stroke="#9cc9c6" stroke-width="5" fill="none" stroke-linecap="round" />
+  </symbol>
+  <symbol id="flower" viewBox="0 0 100 100">
+    <path d="M50 50v44" stroke="#1d7580" stroke-width="6" stroke-linecap="round" /><path d="M52 82q4-18 24-18q-2 18-24 18z" fill="#1d7580" />
+    <g fill="#e2557f"><circle cx="50" cy="18" r="13" /><circle cx="69" cy="32" r="13" /><circle cx="62" cy="54" r="13" /><circle cx="38" cy="54" r="13" /><circle cx="31" cy="32" r="13" /></g>
+    <circle cx="50" cy="38" r="11" fill="#ffd98a" />
+  </symbol>
+  <symbol id="bear" viewBox="0 0 100 100">
+    <circle cx="22" cy="26" r="15" fill="#c99867" /><circle cx="78" cy="26" r="15" fill="#c99867" /><circle cx="22" cy="26" r="7" fill="#f0d2b0" /><circle cx="78" cy="26" r="7" fill="#f0d2b0" />
+    <circle cx="50" cy="54" r="38" fill="#c99867" /><ellipse cx="50" cy="67" rx="17" ry="13" fill="#f0d2b0" />
+    <circle cx="35" cy="49" r="4.500" fill="#12353b" /><circle cx="65" cy="49" r="4.500" fill="#12353b" /><ellipse cx="50" cy="62" rx="5.500" ry="4" fill="#12353b" />
+    <path d="M43 70q7 6 14 0" stroke="#12353b" stroke-width="3" fill="none" stroke-linecap="round" />
+  </symbol>
+</svg>
+
+<div id="sq" class="ad">
+  <div class="blob" style="width: 1240px; height: 1240px; left: -20px; top: 470px"></div>
+  <h1 style="position: absolute; top: 92px; width: 100%; text-align: center; font-size: 168px">賣貨商城</h1>
+  <p style="position: absolute; top: 306px; width: 100%; text-align: center; font-size: 66px; font-weight: 700">甜點、手作、周邊，一次逛完</p>
+  <svg class="bag" style="width: 560px; height: 572px; left: 320px; top: 500px"><use href="#bag" /></svg>
+  <div class="card" style="width: 200px; height: 200px; left: 84px; top: 520px; transform: rotate(-9deg)"><svg><use href="#cake" /></svg></div>
+  <div class="card" style="width: 200px; height: 200px; left: 916px; top: 520px; transform: rotate(9deg)"><svg><use href="#bear" /></svg></div>
+  <div class="card" style="width: 190px; height: 190px; left: 100px; top: 850px; transform: rotate(8deg)"><svg><use href="#cup" /></svg></div>
+  <div class="card" style="width: 190px; height: 190px; left: 910px; top: 850px; transform: rotate(-8deg)"><svg><use href="#flower" /></svg></div>
+</div>
+
+<div id="clean" class="ad">
+  <div class="blob" style="width: 900px; height: 900px; left: 150px; top: -110px"></div>
+  <svg class="bag" style="width: 440px; height: 449px; left: 380px; top: 84px"><use href="#bag" /></svg>
+  <div class="card" style="width: 176px; height: 176px; left: 150px; top: 78px; transform: rotate(-9deg)"><svg><use href="#cake" /></svg></div>
+  <div class="card" style="width: 176px; height: 176px; left: 874px; top: 78px; transform: rotate(9deg)"><svg><use href="#bear" /></svg></div>
+  <div class="card" style="width: 176px; height: 176px; left: 170px; top: 366px; transform: rotate(8deg)"><svg><use href="#cup" /></svg></div>
+  <div class="card" style="width: 176px; height: 176px; left: 854px; top: 366px; transform: rotate(-8deg)"><svg><use href="#flower" /></svg></div>
+</div>
+
+<div id="cleansq" class="ad">
+  <div class="blob" style="width: 1080px; height: 1080px; left: 60px; top: 60px"></div>
+  <svg class="bag" style="width: 640px; height: 653px; left: 280px; top: 262px"><use href="#bag" /></svg>
+  <div class="card" style="width: 220px; height: 220px; left: 90px; top: 120px; transform: rotate(-9deg)"><svg><use href="#cake" /></svg></div>
+  <div class="card" style="width: 220px; height: 220px; left: 890px; top: 120px; transform: rotate(9deg)"><svg><use href="#bear" /></svg></div>
+  <div class="card" style="width: 220px; height: 220px; left: 90px; top: 860px; transform: rotate(8deg)"><svg><use href="#cup" /></svg></div>
+  <div class="card" style="width: 220px; height: 220px; left: 890px; top: 860px; transform: rotate(-8deg)"><svg><use href="#flower" /></svg></div>
+</div>

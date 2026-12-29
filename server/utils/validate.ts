@@ -24,6 +24,18 @@ export function requireText(value: unknown, label: string, max: number) {
 }
 
 /**
+ * 匯入前要確認是賣家本人或已取得賣家同意
+ * @param value 前端勾選的結果，不是 true 時丟出 400
+ */
+export function requireSellerPermission(value: unknown) {
+  if (value !== true) {
+    throw badRequest(
+      "請先勾選「我是這個賣場的賣家，或已取得賣家同意」。沒看到的話，請重新整理頁面",
+    );
+  }
+}
+
+/**
  * 必填 UUID，擋掉格式錯誤的 ID 才不會送進資料庫
  * @param value 使用者輸入
  * @param label 錯誤訊息用的欄位名稱

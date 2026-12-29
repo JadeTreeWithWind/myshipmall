@@ -153,7 +153,7 @@ useHead({
     },
   ],
   titleTemplate: (title) =>
-    title ? `${title} | 賣貨便商城` : "賣貨便商城 — 賣貨便商品瀏覽平台",
+    title ? `${title} | 賣貨商城` : "賣貨商城 — 賣貨便商品瀏覽平台",
   link: [
     {
       rel: "canonical",
@@ -205,7 +205,7 @@ onUnmounted(() => {
           :class="route.path !== '/' ? 'hidden sm:flex' : 'flex'"
           class="shrink-0 cursor-pointer items-center gap-2"
         >
-          <span class="text-lg font-bold sm:text-2xl">賣貨便商城</span>
+          <span class="text-lg font-bold sm:text-2xl">賣貨商城</span>
         </NuxtLink>
 
         <!-- 搜尋框 -->
@@ -603,7 +603,7 @@ onUnmounted(() => {
                 name="heroicons:shopping-bag"
                 class="text-primary h-4 w-4"
               />
-              <span class="text-sm font-semibold">賣貨便商城</span>
+              <span class="text-sm font-semibold">賣貨商城</span>
             </div>
             <p class="text-base-content/80 max-w-xs text-xs leading-relaxed">
               本站為獨立開發者建立的非官方展示平台，與統一超商、賣貨便官方無任何隸屬或合作關係。本站不販售商品、不經手金流，所有購買行為均導向賣貨便官方頁面完成。商品資訊由第三方匯入，本站不保證其準確性，實際內容請以賣貨便為準。
@@ -668,6 +668,13 @@ onUnmounted(() => {
                 to="/terms"
                 class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
                 >* 條款與免責</NuxtLink
+              >
+              <a
+                href="https://github.com/JadeTreeWithWind/myshipmall"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-base-content/90 hover:text-primary cursor-pointer transition-colors"
+                >* GitHub</a
               >
             </div>
           </div>

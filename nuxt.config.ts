@@ -25,14 +25,14 @@ export default defineNuxtConfig({
         {
           name: "description",
           content:
-            "賣貨便商城是專為 7-11 賣貨便打造的商品搜尋平台。搜尋賣貨便商品、瀏覽賣貨便賣場，找到小農、手作與特色商品。",
+            "賣貨商城是專為 7-11 賣貨便打造的商品搜尋平台。搜尋賣貨便商品、瀏覽賣貨便賣場，找到小農、手作與特色商品。",
         },
         {
           name: "keywords",
           content:
-            "賣貨便,賣貨便商品,賣貨便賣場,賣貨便搜尋,7-11賣貨便,賣貨便商城,myship,7-11商品",
+            "賣貨便,賣貨便商品,賣貨便賣場,賣貨便搜尋,7-11賣貨便,賣貨商城,myship,7-11商品",
         },
-        { property: "og:site_name", content: "賣貨便商城" },
+        { property: "og:site_name", content: "賣貨商城" },
       ],
       link: [
         {
@@ -66,8 +66,7 @@ export default defineNuxtConfig({
           innerHTML: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "WebSite",
-            name: "賣貨便商城",
-            alternateName: ["賣貨便商品搜尋", "7-11賣貨便商城"],
+            name: "賣貨商城",
             description:
               "專為 7-11 賣貨便打造的商品搜尋與展示平台，搜尋賣貨便商品、瀏覽賣貨便賣場。",
             url: "https://myshipmall.org",
@@ -110,8 +109,8 @@ export default defineNuxtConfig({
   pwa: {
     registerType: "autoUpdate",
     manifest: {
-      name: "賣貨便商城",
-      short_name: "賣貨便商城",
+      name: "賣貨商城",
+      short_name: "賣貨商城",
       description: "7-11 賣貨便商品搜尋與展示平台，快速找到賣貨便賣場商品。",
       lang: "zh-Hant",
       // Android 用這兩個顏色畫 App 最底下的手勢列，只能固定一色，網頁換主題改不到。

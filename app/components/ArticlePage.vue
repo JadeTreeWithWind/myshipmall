@@ -6,7 +6,7 @@ const { siteUrl } = useRuntimeConfig().public;
 const article = ARTICLES.find((a) => a.slug === props.slug)!;
 const others = ARTICLES.filter((a) => a.slug !== props.slug);
 const url = `${siteUrl}/articles/${article.slug}`;
-const publisher = { "@type": "Organization", name: "賣貨便商城", url: siteUrl };
+const publisher = { "@type": "Organization", name: "賣貨商城", url: siteUrl };
 
 useHead({
   title: article.title,
