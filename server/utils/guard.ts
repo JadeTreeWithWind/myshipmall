@@ -1,32 +1,5 @@
 import type { H3Event } from "h3";
 
-interface KV {
-  get(key: string): Promise<string | null>;
-  put(
-    key: string,
-    value: string,
-    options?: { expirationTtl?: number },
-  ): Promise<void>;
-  delete(key: string): Promise<void>;
-}
-
-/**
- * 取得存匯入預覽的 Cloudflare KV（binding 在 wrangler.toml）
- * @param event 目前的 request
- * @returns KV，沒綁定時丟出 500
- */
-function getScrapeCache(event: H3Event): KV {
-  const kv = event.context.cloudflare?.env?.SCRAPE_CACHE;
-  if (!kv) {
-    console.error("KV binding SCRAPE_CACHE 未設定");
-    throw createError({
-      statusCode: 500,
-      message: "系統忙碌中，請稍後再試",
-    });
-  }
-  return kv;
-}
-
 /**
  * 只信任 Cloudflare 填的 IP；X-Forwarded-For 可被使用者偽造
  * @param event 目前的 request
@@ -116,14 +89,13 @@ export async function verifyTurnstile(event: H3Event, token: string) {
  * @param event 目前的 request
  * @param endpoint 分開計數用的名稱
  * @param limit 每小時上限
- * @returns 賣場 ID、抓取快取與對應的 key
+ * @returns 賣貨便賣場編號
  */
 export async function guardImport(
   event: H3Event,
   endpoint: string,
   limit: number,
 ) {
-  const scrapeCache = getScrapeCache(event);
   const body = await readBody(event);
   const shopId = parseMyshipUrl(body?.url);
   requireSellerPermission(body?.has_permission);
@@ -146,5 +118,5 @@ export async function guardImport(
     });
   }
 
-  return { shopId, scrapeCache, cacheKey: `scrape:${shopId}` };
+  return shopId;
 }
