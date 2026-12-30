@@ -61,7 +61,7 @@
 
 - 無需登入；匯入前必須確認是賣家本人或已取得賣家同意（前後端都檢查），雙層防濫用保護
 - Cloudflare Turnstile（擋機器人）+ 資料庫計次的 IP 頻率限制（擋人工濫用，`supabase/11_rate_limit.sql`）
-- 匯入流程：輸入網址 → Scrape 結果存入 KV（10 分鐘快取）→ 預覽確認 → 原子性寫入 DB
+- 匯入流程：輸入網址 → Scrape 結果存入 KV 和 Cache API（10 分鐘，KV 額度用完時靠後者）→ 預覽確認 → 原子性寫入 DB
 - 違規賣場可加入黑名單：在 Supabase 的 `blocked_shops` 新增賣場編號，會刪除該賣場並擋下之後的匯入（`supabase/12_blocked_shops.sql`）
 - 重複匯入同一賣場執行 upsert；原有商品若不在新資料中則標記為下架（保留歷史評論與點擊）
 
@@ -90,7 +90,7 @@
 | **身份驗證**   | Supabase Auth（Google OAuth）           | 評論與我的訊息                       |
 | **HTML 解析**  | node-html-parser                        | 抓取賣貨便賣場頁面                   |
 | **搜尋**       | PostgreSQL Trigram                      | 中文模糊搜尋                         |
-| **快取**       | Cloudflare Workers KV                   | Scrape 暫存（TTL 10 分鐘）           |
+| **快取**       | Cloudflare Cache API + Workers KV       | 查詢結果、商城變動時間、匯入預覽     |
 | **Rate Limit** | Supabase (PostgreSQL)                   | 每 IP 每小時的次數限制               |
 | **防機器人**   | Cloudflare Turnstile                    | Invisible Mode，使用者無感           |
 | **部署**       | Cloudflare Pages + Workers              | 全球 CDN                             |
