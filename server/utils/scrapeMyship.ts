@@ -77,9 +77,11 @@ export async function scrapeMyship(shopId: string): Promise<ScrapeResult> {
   return parseFromHtml(shopId, url, html);
 }
 
-// 賣貨便錯誤頁 <h1> 的三種「關閉」訊息；其他情況（維護、被擋、改版）都不算關閉
+// 賣貨便錯誤頁 <h1> 的「關閉」訊息；禁賣可能會解除，所以和其他關閉一樣先藏起來：
+// 約 6 天後再檢查一次，恢復了就重新上架，還是禁賣才刪除（連同評論）。
+// 其他情況（維護、被擋、改版）都不算關閉
 const CLOSED_MESSAGE =
-  /^(?:本賣場已結束|此賣場已由賣家自行下架|查詢資料失敗-賣場資料不存在)/;
+  /^(?:本賣場已結束|此賣場已由賣家自行下架|查詢資料失敗-賣場資料不存在|因賣場疑似違反賣貨便規範，賣場已被管理員暫時禁賣下架)/;
 
 // 賣貨便為傳統 ASP.NET MVC SSR，商品資料完整存於 data-product JSON attribute
 /**

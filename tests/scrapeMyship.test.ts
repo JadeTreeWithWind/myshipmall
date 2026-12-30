@@ -61,11 +61,12 @@ test("規格和圖片的順序固定，不受賣貨便每次亂跳影響", () =>
   );
 });
 
-test("賣貨便的三種關閉訊息：closed", () => {
+test("賣貨便的關閉訊息：closed", () => {
   for (const message of [
     "本賣場已結束",
     "此賣場已由賣家自行下架",
     "查詢資料失敗-賣場資料不存在",
+    "因賣場疑似違反賣貨便規範，賣場已被管理員暫時禁賣下架，若有問題請詢問客服人員。",
   ]) {
     assert.equal(parse(errorPage(message)).status, "closed", message);
   }
