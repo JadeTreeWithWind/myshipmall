@@ -33,8 +33,8 @@ async function loadPool(event: H3Event): Promise<ShopCardData[]> {
 
 export default defineEventHandler(async (event) => {
   const count = toInt(getQuery(event).count, 6, 1, 20);
-  // 候選清單存 1 小時，每次請求只重新抽選
-  const pool = await cachedRead(event, "random-shops", 3600, () =>
+  // 候選清單存 6 小時，每次請求只重新抽選
+  const pool = await cachedRead(event, "random-shops", 6 * 3600, () =>
     loadPool(event),
   );
   setHeader(event, "Cache-Control", "no-store");

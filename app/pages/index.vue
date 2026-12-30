@@ -3,7 +3,6 @@
 import { HOME_DESC, SALE_PATH } from "~/constants/text";
 
 // 常量宣告
-const SHELF_SIZE = 10;
 const config = useRuntimeConfig();
 
 // 響應式狀態/變數

@@ -42,6 +42,25 @@ test("有商品：回傳整理過的賣場資料", () => {
   assert.equal(product?.specs[0]?.sale_price, 80);
 });
 
+test("規格和圖片的順序固定，不受賣貨便每次亂跳影響", () => {
+  const Spec = ["S2", "S1", "S3"].map((id) => ({ Cgds_Id: id }));
+  const Images = ["b.jpg", "a.jpg"].map((path) => ({ Cgim_Image_Path: path }));
+  const shop = (product: object) =>
+    parse(
+      page(
+        productHtml.replace(
+          /data-product="[^"]*"/,
+          () =>
+            `data-product="${JSON.stringify({ ...PRODUCT, ...product }).replaceAll('"', "&quot;")}"`,
+        ),
+      ),
+    );
+  assert.deepEqual(
+    shop({ Spec, Images }),
+    shop({ Spec: Spec.toReversed(), Images: Images.toReversed() }),
+  );
+});
+
 test("賣貨便的三種關閉訊息：closed", () => {
   for (const message of [
     "本賣場已結束",

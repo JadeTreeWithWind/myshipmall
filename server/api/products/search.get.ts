@@ -82,7 +82,7 @@ export default defineEventHandler(async (event) => {
   const products = await cachedRead(
     event,
     `search:${JSON.stringify(params)}`, // 少放一個條件，就會拿到別人的結果
-    300,
+    params.limit === SHELF_SIZE ? 1800 : 300, // 首頁貨架不必那麼即時
     () => searchProducts(event, params),
     () => params.shopId, // 沒有指定商城時，只看時間
   );

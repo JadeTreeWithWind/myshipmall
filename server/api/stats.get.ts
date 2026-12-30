@@ -20,7 +20,9 @@ async function loadStats(event: H3Event) {
 
 export default defineEventHandler(async (event) => {
   // 先查完再設標頭：失敗的回應不能讓瀏覽器存起來
-  const stats = await cachedRead(event, "stats", 3600, () => loadStats(event));
+  const stats = await cachedRead(event, "stats", 24 * 3600, () =>
+    loadStats(event),
+  );
   setHeader(event, "Cache-Control", "public, max-age=300");
   return stats;
 });
