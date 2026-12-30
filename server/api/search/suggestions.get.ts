@@ -64,7 +64,7 @@ export default defineEventHandler(async (event): Promise<SearchSuggestions> => {
     loadMatches(event, keyword),
   );
 
-  setHeader(event, "Cache-Control", "public, max-age=300");
+  setHeader(event, "Cache-Control", "public, max-age=60");
   return {
     keywords: popular
       .filter((k) => k !== input && k.includes(input))
