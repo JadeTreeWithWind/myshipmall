@@ -157,14 +157,17 @@ export function parseFromHtml(
     const mainImage = goodsFirstImg ? `${imgBase}${goodsFirstImg}` : "";
 
     // 規格（JSON Spec array）
-    const specs: SpecData[] = objects(p.Spec).map((s) => ({
-      external_id: str(s.Cgds_Id || ""),
-      name: str(s.Cgds_Spec || ""),
-      price: num(s.Cgds_Price ?? 0),
-      sale_price: num(s.Cgds_SPrice ?? 0),
-      image: s.Cgds_CgimImagePath ? `${imgBase}${s.Cgds_CgimImagePath}` : "",
-      stock: num(s.Inventory ?? s.Cgds_Inventory ?? 0),
-    }));
+    // 賣貨便每次給的順序不固定，排好才比得出內容有沒有變；編號開頭是日期，等於依新增時間排
+    const specs: SpecData[] = objects(p.Spec)
+      .map((s) => ({
+        external_id: str(s.Cgds_Id || ""),
+        name: str(s.Cgds_Spec || ""),
+        price: num(s.Cgds_Price ?? 0),
+        sale_price: num(s.Cgds_SPrice ?? 0),
+        image: s.Cgds_CgimImagePath ? `${imgBase}${s.Cgds_CgimImagePath}` : "",
+        stock: num(s.Inventory ?? s.Cgds_Inventory ?? 0),
+      }))
+      .sort((a, b) => compare(a.external_id, b.external_id));
 
     // 商品圖片（JSON Images array）
     const images: ImageData[] = objects(p.Images)
@@ -173,7 +176,7 @@ export function parseFromHtml(
         url: `${imgBase}${img.Cgim_Image_Path}`,
         ordering: num(img.Cgim_Ordering ?? 0),
       }))
-      .sort((a, b) => a.ordering - b.ordering);
+      .sort((a, b) => a.ordering - b.ordering || compare(a.url, b.url));
 
     if (images.length === 0 && mainImage) {
       images.push({ url: mainImage, ordering: 0 });
@@ -253,6 +256,9 @@ function num(val: unknown): number {
   const n = parseInt(String(val ?? 0).replaceAll(",", ""), 10);
   return isNaN(n) ? 0 : Math.min(n, 2_147_483_647);
 }
+
+/** 排序用：依字元順序比較 */
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** 陣列裡的物件；不是陣列時為空 */
 function objects(val: unknown): Record<string, unknown>[] {

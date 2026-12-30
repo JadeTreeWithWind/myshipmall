@@ -27,10 +27,12 @@ async function refreshShop(event: H3Event) {
 
   switch (result.status) {
     case "ok": {
-      const { error } = await supabase.rpc("upsert_shop_with_products", {
+      const { data, error } = await supabase.rpc("upsert_shop_with_products", {
         p_data: result.shop,
       });
       if (error) throw dbError(error);
+      // 都沒變就讓快取留著，不必重新讀取
+      if (data.changed === false) return { status: "unchanged" };
       await markShopChanged(event, shop.id);
       return { status: "updated" };
     }

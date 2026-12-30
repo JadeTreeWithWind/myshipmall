@@ -50,9 +50,20 @@ DECLARE
   v_max_price             int;
   v_on_sale               boolean;
   v_new_external_ids      text[];
-  v_product_count         int := 0;
+  v_changed_ids           text[];
+  v_shop_changed          boolean;
+  v_hidden_count          int := 0;
 BEGIN
   v_shop_external_id := p_data->>'external_id';
+
+  -- 新賣場、重新開張，或名稱、圖片、說明有變
+  SELECT NOT EXISTS (
+    SELECT 1 FROM shops
+    WHERE external_id = v_shop_external_id
+      AND closed_at IS NULL
+      AND (name, shop_url, image_url, description) IS NOT DISTINCT FROM
+        (p_data->>'name', p_data->>'shop_url', p_data->>'image_url', p_data->>'description')
+  ) INTO v_shop_changed;
 
   -- 1. Upsert 賣場
   INSERT INTO shops (external_id, name, shop_url, image_url, description, imported_at, updated_at)
@@ -81,16 +92,30 @@ BEGIN
   INTO v_new_external_ids
   FROM jsonb_array_elements(p_data->'products') AS prod;
 
+  -- 內容和上次相同、也還在架上的商品就跳過，不重寫（欄位在 13_skip_unchanged.sql）。
+  -- 指紋含賣場名稱，因為分類會參考它
+  SELECT COALESCE(array_agg(prod->>'external_id'), '{}')
+  INTO v_changed_ids
+  FROM jsonb_array_elements(p_data->'products') AS prod
+  WHERE NOT EXISTS (
+    SELECT 1 FROM products p
+    WHERE p.external_id = prod->>'external_id'
+      AND p.shop_id = v_shop_id
+      AND p.status = 1
+      AND p.source_hash = md5(concat(p_data->>'name', prod::text))
+  );
+
   -- 規格先刪後寫，賣家移除的規格才不會殘留
   DELETE FROM product_specs s
   USING products p
   WHERE s.product_id = p.id
     AND p.shop_id = v_shop_id
-    AND p.external_id = ANY(v_new_external_ids);
+    AND p.external_id = ANY(v_changed_ids);
 
-  -- 3. 逐一處理商品
+  -- 3. 逐一處理有變動的商品
   FOR v_product IN
-    SELECT * FROM jsonb_array_elements(p_data->'products')
+    SELECT prod FROM jsonb_array_elements(p_data->'products') AS prod
+    WHERE prod->>'external_id' = ANY(v_changed_ids)
   LOOP
     -- 計算價格範圍（取有效售價：sale_price > 0 時用 sale_price）
     -- 最低價不算 0 元規格；算法要和 08_shelf.sql 一致
@@ -113,7 +138,7 @@ BEGIN
     -- Upsert 商品
     INSERT INTO products (
       shop_id, external_id, name, description, main_image,
-      status, min_order, max_order, min_price, max_price, on_sale, updated_at
+      status, min_order, max_order, min_price, max_price, on_sale, source_hash, updated_at
     )
     VALUES (
       v_shop_id,
@@ -127,6 +152,7 @@ BEGIN
       v_min_price,
       v_max_price,
       v_on_sale,
+      md5(concat(p_data->>'name', v_product::text)),
       now()
     )
     ON CONFLICT (external_id) DO UPDATE SET
@@ -139,6 +165,7 @@ BEGIN
       min_price   = EXCLUDED.min_price,
       max_price   = EXCLUDED.max_price,
       on_sale     = EXCLUDED.on_sale,
+      source_hash = EXCLUDED.source_hash,
       -- 名稱、價格或上架狀態有變才算更新，每週重抓才不會打亂「最新」排序
       updated_at  = CASE
         WHEN (products.name, products.min_price, products.max_price, products.status)
@@ -183,8 +210,6 @@ BEGIN
         COALESCE((v_image->>'ordering')::int, 0)
       );
     END LOOP;
-
-    v_product_count := v_product_count + 1;
   END LOOP;
 
   -- 4. 軟刪除：本次不在新資料中的商品標記為下架
@@ -194,13 +219,19 @@ BEGIN
     WHERE shop_id = v_shop_id
       AND status = 1
       AND external_id != ALL(v_new_external_ids);
+    GET DIAGNOSTICS v_hidden_count = ROW_COUNT;
   END IF;
 
   RETURN jsonb_build_object(
     'success',       true,
     'shop_id',       v_shop_id,
     'shop_name',     p_data->>'name',
-    'product_count', v_product_count
+    'product_count', (
+      SELECT count(*) FROM products
+      WHERE shop_id = v_shop_id AND external_id = ANY(v_new_external_ids)
+    ),
+    -- 都沒變時，網站不必讓這家的快取作廢
+    'changed',       v_shop_changed OR v_changed_ids <> '{}' OR v_hidden_count > 0
   );
 END;
 $$;

@@ -17,6 +17,7 @@ const SQL_FILES = [
   "10_push",
   "11_rate_limit",
   "12_blocked_shops",
+  "13_skip_unchanged",
   // 再跑一次，確認可以重複執行
   "02_functions",
   "04_hardening",
@@ -28,6 +29,7 @@ const SQL_FILES = [
   "10_push",
   "11_rate_limit",
   "12_blocked_shops",
+  "13_skip_unchanged",
 ];
 
 let db: PGlite;
@@ -408,9 +410,74 @@ test("重抓內容沒變時，不會打亂「最新」排序", async () => {
   await db.exec("UPDATE products SET updated_at = '2020-01-01'");
   await importShop("A");
   assert.equal(await updatedAt(), 2020);
-  await db.exec("UPDATE products SET min_price = 5");
-  await importShop("A");
+  await shelf("A-1", [{ price: 999 }]);
   assert.notEqual(await updatedAt(), 2020);
+});
+
+test("重抓：只重寫有變的商品，並回報賣場有沒有變", async () => {
+  const item = (id: string, price = 10, images = ["x"]) => ({
+    external_id: id,
+    name: id,
+    specs: [{ external_id: `${id}-s`, price }],
+    images: images.map((url, ordering) => ({ url, ordering })),
+  });
+  const run = async (products: object[], shop = {}) =>
+    (
+      await rows<{ r: { changed: boolean; product_count: number } }>(
+        "SELECT upsert_shop_with_products($1::jsonb) r",
+        [JSON.stringify({ external_id: "C", name: "C", products, ...shop })],
+      )
+    )[0]!.r;
+  /** 每列資料的版本，有重寫就會變 */
+  const versions = async (id: string) =>
+    (
+      await rows<{ v: string }>(
+        `SELECT concat(p.xmin, p.ctid,
+          (SELECT string_agg(s.id::text, ',') FROM product_specs s WHERE s.product_id = p.id),
+          (SELECT string_agg(i.id::text, ',') FROM product_images i WHERE i.product_id = p.id)) v
+        FROM products p WHERE external_id = $1`,
+        [id],
+      )
+    )[0]!.v;
+
+  const first = await run([item("C-1"), item("C-2")]);
+  assert.deepEqual([first.changed, first.product_count], [true, 2]);
+  const [v1, v2] = [await versions("C-1"), await versions("C-2")];
+
+  const same = await run([item("C-1"), item("C-2")]);
+  assert.deepEqual([same.changed, same.product_count], [false, 2]);
+  assert.deepEqual([await versions("C-1"), await versions("C-2")], [v1, v2]);
+
+  // 只改 C-2 的價格
+  assert.equal((await run([item("C-1"), item("C-2", 20)])).changed, true);
+  assert.equal(await versions("C-1"), v1);
+  assert.notEqual(await versions("C-2"), v2);
+  assert.deepEqual(
+    await rows(`SELECT s.price FROM product_specs s
+      JOIN products p ON p.id = s.product_id WHERE p.external_id = 'C-2'`),
+    [{ price: 20 }],
+  );
+
+  // C-2 被賣家拿掉，再放回來
+  const kept = await run([item("C-1")]);
+  assert.deepEqual([kept.changed, kept.product_count], [true, 1]);
+  assert.equal((await run([item("C-1")])).changed, false);
+  assert.equal((await run([item("C-1"), item("C-2", 20)])).changed, true);
+  assert.ok((await visible()).products.includes("C-2"));
+
+  // 賣場自己的資料有變、或關閉後重新開張
+  const both = [item("C-1"), item("C-2", 20)];
+  assert.equal((await run(both, { description: "新說明" })).changed, true);
+  await mark("closed", "C");
+  assert.equal((await run(both, { description: "新說明" })).changed, true);
+  assert.ok((await visible()).products.includes("C-1"));
+
+  // 改賣場名稱會影響分類，所以要重算
+  await run(both, { name: "織珠時光" });
+  assert.deepEqual(
+    await rows("SELECT category c FROM products WHERE external_id = 'C-1'"),
+    [{ c: "jewelry" }],
+  );
 });
 
 // ─── 貨架 ─────────────────────────────────────────────────────────────────────
