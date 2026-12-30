@@ -92,6 +92,18 @@ test("首頁貨架（10 筆）也用快取，和 20 筆的分開", async () => {
   assert.ok(queries.length > 0, "筆數不同不能共用");
 });
 
+test("首頁貨架存 30 分鐘，搜尋列表存 5 分鐘", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const shelf = { limit: "10", sort: "newest" };
+  await search(shelf);
+  await search({ sort: "newest" });
+  t.mock.timers.tick(6 * 60_000);
+  await search(shelf);
+  assert.equal(queries.length, 0);
+  await search({ sort: "newest", waitUntil: () => {} });
+  assert.ok(queries.length > 0);
+});
+
 test("關鍵字和後面的頁數：各存各的，第二次不用查", async () => {
   for (const query of [{ q: "蛋糕" }, { q: "茶" }, { offset: "40" }]) {
     await search(query);

@@ -67,3 +67,6 @@ export const ADDON_CATEGORY = "addon";
 
 /** 列表每頁筆數；前端用「不滿一頁」判斷到底了，所以前後端必須一致 */
 export const PAGE_SIZE = 20;
+
+/** 首頁一排貨架幾件商品 */
+export const SHELF_SIZE = 10;
