@@ -1,8 +1,5 @@
 import type { H3Event } from "h3";
 
-// 候選清單（熱門前 200 筆）快取 5 分鐘，每次請求只重新抽選
-const cached = createMemoryCache<ProductCardData[]>(300);
-
 async function loadPool(event: H3Event) {
   const { data, error } = await serviceClient(event)
     .from("products")
@@ -19,7 +16,10 @@ async function loadPool(event: H3Event) {
 
 export default defineEventHandler(async (event) => {
   const count = toInt(getQuery(event).count, 5, 1, 20);
-  const pool = await cached("all", () => loadPool(event));
+  // 候選清單（熱門前 200 筆）存 30 分鐘，每次請求只重新抽選
+  const pool = await cachedRead(event, "random-products", 1800, () =>
+    loadPool(event),
+  );
   setHeader(event, "Cache-Control", "no-store");
   return pickRandom(pool, count);
 });

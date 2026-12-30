@@ -13,7 +13,6 @@ const shopUrl = `${config.public.siteUrl}${route.path}`;
 
 // 響應式狀態/變數
 const { sanitize } = useSanitize();
-const supabase = useSupabase();
 
 const sort = ref<ProductSort>(DEFAULT_SORT);
 
@@ -21,12 +20,9 @@ const {
   data: shop,
   error: shopError,
   pending: shopPending,
-} = useRecord(keys.shop, () =>
-  supabase
-    .from("shops")
-    .select("id, name, image_url, description, shop_url, updated_at")
-    .eq("id", shopId)
-    .maybeSingle(),
+} = useRecord<ShopDetail>(
+  keys.shop,
+  `/api/shops/${encodeURIComponent(shopId)}`,
 );
 
 const {

@@ -8,7 +8,11 @@ interface Review {
   user_avatar: string | null;
 }
 
-const props = defineProps<{ productId: string }>();
+const props = defineProps<{
+  productId: string;
+  /** 沒有評論時不必去查，大部分商品都沒有 */
+  hasReviews: boolean;
+}>();
 
 const {
   items: reviews,
@@ -17,8 +21,11 @@ const {
   hasMore,
   loadMore,
   refresh: refreshList,
-} = usePagedList<Review>(`reviews-${props.productId}`, (offset) =>
-  $fetch<Review[]>(`/api/reviews/${props.productId}`, { query: { offset } }),
+} = usePagedList<Review>(
+  `reviews-${props.productId}`,
+  (offset) =>
+    $fetch<Review[]>(`/api/reviews/${props.productId}`, { query: { offset } }),
+  { initial: props.hasReviews ? null : { items: [], hasMore: false } },
 );
 const { sentinel } = useInfiniteScroll(loadMore);
 
@@ -28,6 +35,7 @@ const { data: summary, refresh: refreshSummary } = useAsyncData(
     $fetch<{ count: number; average: number }>(
       `/api/reviews/${props.productId}/summary`,
     ),
+  { immediate: props.hasReviews },
 );
 
 async function refresh() {

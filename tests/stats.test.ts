@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createMemoryCache } from "../server/utils/memoryCache.ts";
+import { cachedRead } from "../server/utils/sharedCache.ts";
+import { fakeCaches } from "./fakeCaches.ts";
 
 let isDown = true;
 let headers: string[] = [];
@@ -14,8 +15,8 @@ const query = {
 };
 
 // Nuxt 會自動匯入這些；測試裡沒有 Nuxt，要自己放上去
-Object.assign(globalThis, {
-  createMemoryCache,
+Object.assign(globalThis, fakeCaches(), {
+  cachedRead,
   PRODUCT_STATUS: { ACTIVE: 1 },
   serviceClient: () => ({ from: () => query }),
   dbError: (error: unknown) => error,

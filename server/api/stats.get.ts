@@ -1,7 +1,5 @@
 import type { H3Event } from "h3";
 
-const cached = createMemoryCache<{ products: number; shops: number }>(300);
-
 async function loadStats(event: H3Event) {
   const supabase = serviceClient(event);
   const [products, shops] = await Promise.all([
@@ -22,11 +20,11 @@ async function loadStats(event: H3Event) {
 
 export default defineEventHandler(async (event) => {
   // 先查完再設標頭：失敗的回應不能讓瀏覽器存起來
-  const stats = await cached("all", () => loadStats(event));
+  const stats = await cachedRead(event, "stats", 3600, () => loadStats(event));
   setHeader(
     event,
     "Cache-Control",
-    "public, max-age=300, stale-while-revalidate=60",
+    "public, max-age=3600, stale-while-revalidate=60",
   );
   return stats;
 });
