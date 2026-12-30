@@ -13,6 +13,7 @@ const shopUrl = `${config.public.siteUrl}${route.path}`;
 
 // 響應式狀態/變數
 const { sanitize } = useSanitize();
+const requestFetch = useRequestFetch(); // SSR 時快取才能在回應後繼續更新
 
 const sort = ref<ProductSort>(DEFAULT_SORT);
 
@@ -20,10 +21,7 @@ const {
   data: shop,
   error: shopError,
   pending: shopPending,
-} = useRecord<ShopDetail>(
-  keys.shop,
-  `/api/shops/${encodeURIComponent(shopId)}`,
-);
+} = useRecord<ShopDetail>(keys.shop, "/api/shops", shopId);
 
 const {
   items: products,
@@ -35,7 +33,7 @@ const {
 } = usePagedList<ProductCardData>(
   keys.products,
   (offset) =>
-    $fetch<ProductCardData[]>("/api/products/search", {
+    requestFetch<ProductCardData[]>("/api/products/search", {
       query: { shop: shopId, sort: sort.value, offset },
     }),
   { watch: [sort] },

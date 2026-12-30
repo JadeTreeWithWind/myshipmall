@@ -15,7 +15,8 @@ const {
   refresh,
 } = useRecord<ProductDetail>(
   `product-${productId}`,
-  `/api/products/${encodeURIComponent(productId)}`,
+  "/api/products",
+  productId,
 );
 
 const activeImageIdx = ref(0);
