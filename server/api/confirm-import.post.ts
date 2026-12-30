@@ -25,12 +25,7 @@ export default defineEventHandler(async (event) => {
 
   await scrapeCache.delete(cacheKey);
 
-  // 匯入的人會馬上去看商城頁，不能還是舊的
-  const sorts = Object.keys(PRODUCT_SORTS) as ProductSort[];
-  await dropCached(event, [
-    shopCacheKey(result.shop_id),
-    ...sorts.map((sort) => shopProductsCacheKey(result.shop_id, sort)),
-  ]);
+  await markShopChanged(event, result.shop_id);
 
   return {
     success: true,

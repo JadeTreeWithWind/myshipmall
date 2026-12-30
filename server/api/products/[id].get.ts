@@ -29,8 +29,12 @@ async function loadProduct(event: H3Event, id: string) {
 
 export default defineEventHandler(async (event): Promise<ProductDetail> => {
   const id = requireUuid(getRouterParam(event, "id"), "商品 ID");
-  const product = await cachedRead(event, productCacheKey(id), 600, () =>
-    loadProduct(event, id),
+  const product = await cachedRead(
+    event,
+    `product:${id.toLowerCase()}`,
+    600,
+    () => loadProduct(event, id),
+    (value) => value?.shop.id,
   );
   if (!product) throw createError({ statusCode: 404, message: "商品不存在" });
 

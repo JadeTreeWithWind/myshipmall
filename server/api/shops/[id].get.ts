@@ -13,8 +13,12 @@ async function loadShop(event: H3Event, id: string) {
 
 export default defineEventHandler(async (event): Promise<ShopDetail> => {
   const id = requireUuid(getRouterParam(event, "id"), "商城 ID");
-  const shop = await cachedRead(event, shopCacheKey(id), 600, () =>
-    loadShop(event, id),
+  const shop = await cachedRead(
+    event,
+    `shop:${id.toLowerCase()}`,
+    600,
+    () => loadShop(event, id),
+    (value) => value?.id,
   );
   if (!shop) throw createError({ statusCode: 404, message: "商城不存在" });
 

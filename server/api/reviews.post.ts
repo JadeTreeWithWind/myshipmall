@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
         ? avatar
         : null,
     })
-    .select()
+    .select("*, products(shop_id)")
     .single();
 
   // unique(product_id, user_id) 衝突
@@ -36,7 +36,8 @@ export default defineEventHandler(async (event) => {
   if (error) throw dbError(error);
 
   // 商品頁存著評論數，是 0 時不會載入評論
-  await dropCached(event, [productCacheKey(review.product_id)]);
+  const { products, ...saved } = data;
+  await markShopChanged(event, products.shop_id);
 
-  return data;
+  return saved;
 });
