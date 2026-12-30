@@ -35,5 +35,8 @@ export default defineEventHandler(async (event) => {
   }
   if (error) throw dbError(error);
 
+  // 商品頁存著評論數，是 0 時不會載入評論
+  await dropCached(event, [productCacheKey(review.product_id)]);
+
   return data;
 });

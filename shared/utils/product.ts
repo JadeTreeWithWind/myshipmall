@@ -10,6 +10,26 @@ export interface ProductCardData {
   shop_id: string;
 }
 
+/** 商品頁需要的資料（/api/products/[id] 的回傳格式） */
+export interface ProductDetail {
+  id: string;
+  name: string;
+  description: string | null;
+  main_image: string | null;
+  min_price: number;
+  max_price: number;
+  click_count: number;
+  shop: { id: string; name: string; shop_url: string; updated_at: string };
+  product_specs: {
+    id: string;
+    name: string;
+    price: number;
+    sale_price: number;
+  }[];
+  product_images: { id: string; url: string; ordering: number }[];
+  review_count: number;
+}
+
 /** products.status 的值 */
 export const PRODUCT_STATUS = { HIDDEN: 0, ACTIVE: 1 } as const;
 

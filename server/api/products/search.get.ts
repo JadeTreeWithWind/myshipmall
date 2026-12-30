@@ -14,7 +14,21 @@ interface SearchParams {
   limit: number;
 }
 
-const cached = createMemoryCache<ProductCardData[]>(120);
+/**
+ * 商城頁的第一頁有固定的 key，重新匯入後才刪得掉（confirm-import.post.ts）。
+ * 其他查詢把所有條件放進 key，才不會拿到別人的結果
+ */
+function toCacheKey(params: SearchParams) {
+  const { keyword, shopId, category, minPrice, maxPrice, onSale } = params;
+  const isShopFirstPage =
+    shopId &&
+    !(keyword || category || minPrice || maxPrice || onSale) &&
+    params.offset === 0 &&
+    params.limit === PAGE_SIZE;
+  return isShopFirstPage
+    ? shopProductsCacheKey(shopId, params.sort)
+    : `search:${JSON.stringify(params)}`;
+}
 
 async function searchProducts(event: H3Event, params: SearchParams) {
   const supabase = serviceClient(event);
@@ -67,7 +81,7 @@ export default defineEventHandler(async (event) => {
   const sort = String(query.sort);
 
   const params: SearchParams = {
-    keyword: toSearchKeyword(query.q),
+    keyword: toSearchKeyword(query.q).toLowerCase(),
     shopId: query.shop ? requireUuid(query.shop, "商城 ID") : undefined,
     // 不認得的分類當作沒選，快取的 key 才不會被亂塞
     category: CATEGORIES.find((c) => c.value === query.category)?.value,
@@ -81,29 +95,16 @@ export default defineEventHandler(async (event) => {
     limit: toInt(query.limit, PAGE_SIZE, 1, 100),
   };
 
-  // 只快取全站、各分類與特價的第一頁：key 不含其他條件，那些情況快取會拿到別人的結果。
-  // 筆數也有上限，否則換著 limit 打就能塞爆記憶體（首頁貨架 10 筆、搜尋頁 20 筆）
-  const load = () => searchProducts(event, params);
-  const isFirstPage =
-    !params.keyword &&
-    !params.shopId &&
-    !params.minPrice &&
-    !params.maxPrice &&
-    params.offset === 0 &&
-    params.limit <= PAGE_SIZE;
-  const products = isFirstPage
-    ? await cached(
-        `${params.category}:${params.onSale}:${params.sort}:${params.limit}`,
-        load,
-      )
-    : await load();
+  const products = await cachedRead(event, toCacheKey(params), 300, () =>
+    searchProducts(event, params),
+  );
   setHeader(
     event,
     "Cache-Control",
     // 商城列表不存：剛重新匯入的人要馬上看到新內容
     params.shopId
       ? "no-cache"
-      : `public, max-age=${params.keyword ? 30 : 120}, stale-while-revalidate=60`,
+      : "public, max-age=300, stale-while-revalidate=60",
   );
   return products;
 });
