@@ -14,22 +14,6 @@ interface SearchParams {
   limit: number;
 }
 
-/**
- * 商城頁的第一頁有固定的 key，重新匯入後才刪得掉（confirm-import.post.ts）。
- * 其他查詢把所有條件放進 key，才不會拿到別人的結果
- */
-function toCacheKey(params: SearchParams) {
-  const { keyword, shopId, category, minPrice, maxPrice, onSale } = params;
-  const isShopFirstPage =
-    shopId &&
-    !(keyword || category || minPrice || maxPrice || onSale) &&
-    params.offset === 0 &&
-    params.limit === PAGE_SIZE;
-  return isShopFirstPage
-    ? shopProductsCacheKey(shopId, params.sort)
-    : `search:${JSON.stringify(params)}`;
-}
-
 async function searchProducts(event: H3Event, params: SearchParams) {
   const supabase = serviceClient(event);
   const { column, ascending } = PRODUCT_SORTS[params.sort];
@@ -95,16 +79,18 @@ export default defineEventHandler(async (event) => {
     limit: toInt(query.limit, PAGE_SIZE, 1, 100),
   };
 
-  const products = await cachedRead(event, toCacheKey(params), 300, () =>
-    searchProducts(event, params),
+  const products = await cachedRead(
+    event,
+    `search:${JSON.stringify(params)}`, // 少放一個條件，就會拿到別人的結果
+    300,
+    () => searchProducts(event, params),
+    () => params.shopId, // 沒有指定商城時，只看時間
   );
   setHeader(
     event,
     "Cache-Control",
     // 商城列表不存：剛重新匯入的人要馬上看到新內容
-    params.shopId
-      ? "no-cache"
-      : "public, max-age=300, stale-while-revalidate=60",
+    params.shopId ? "no-cache" : "public, max-age=60",
   );
   return products;
 });

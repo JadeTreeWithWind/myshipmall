@@ -5,11 +5,7 @@ const FAILURE_MESSAGES = {
 };
 
 export default defineEventHandler(async (event) => {
-  const { shopId, scrapeCache, cacheKey } = await guardImport(
-    event,
-    "scrape",
-    10,
-  );
+  const shopId = await guardImport(event, "scrape", 10);
   const result = await scrapeMyship(shopId);
   if (result.status !== "ok") {
     throw createError({
@@ -18,10 +14,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // 存 10 分鐘，等使用者確認匯入
-  await scrapeCache.put(cacheKey, JSON.stringify(result.shop), {
-    expirationTtl: 600,
-  });
+  await savePreview(event, shopId, result.shop);
 
   return result.shop;
 });

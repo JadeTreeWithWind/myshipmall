@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as product from "../shared/utils/product.ts";
-import {
-  cachedRead,
-  dropCached,
-  shopProductsCacheKey,
-} from "../server/utils/sharedCache.ts";
+import { cachedRead, markShopChanged } from "../server/utils/sharedCache.ts";
 import { fakeCaches } from "./fakeCaches.ts";
 import {
   PRODUCT_CARD_COLUMNS,
@@ -66,7 +62,6 @@ Object.assign(globalThis, product, fakeCaches(), {
   toSearchKeyword,
   serviceClient: fakeClient,
   cachedRead,
-  shopProductsCacheKey,
   defineEventHandler: (handler: unknown) => handler,
   getQuery: (event: unknown) => event,
   setHeader: () => {},
@@ -106,13 +101,22 @@ test("關鍵字和後面的頁數：各存各的，第二次不用查", async ()
   }
 });
 
-test("重新匯入後，商城頁第一頁會重新查", async () => {
-  await search({ shop: SHOP_A });
-  await search({ shop: SHOP_A });
+test("重新匯入後，這家商城的每一頁都重新查，別家不受影響", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const pages = [{}, { offset: "20" }, { sort: "newest" }];
+  for (const page of [...pages, ...pages]) {
+    await search({ shop: SHOP_A, ...page });
+    await search({ shop: SHOP_B, ...page });
+  }
   assert.equal(queries.length, 0);
-  await dropCached({} as never, [shopProductsCacheKey(SHOP_A, "popular")]);
-  await search({ shop: SHOP_A });
-  assert.ok(queries.length > 0);
+
+  await markShopChanged({ context: {} } as never, SHOP_A);
+  for (const page of pages) {
+    await search({ shop: SHOP_A, ...page, waitUntil: () => {} });
+    assert.ok(queries.length > 0, JSON.stringify(page));
+    await search({ shop: SHOP_B, ...page });
+    assert.equal(queries.length, 0, JSON.stringify(page));
+  }
 });
 
 test("只列上架商品，排序固定，每頁筆數一致", async () => {

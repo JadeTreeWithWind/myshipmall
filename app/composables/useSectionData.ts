@@ -21,7 +21,8 @@ export function useSectionData<T>(
 ) {
   const { minLoadingTime } = useMinLoadingTime();
   const renderedAt = useState("section:rendered-at", () => Date.now());
-  const request = () => $fetch(url, { query }) as Promise<T>;
+  const requestFetch = useRequestFetch(); // SSR 時快取才能在回應後繼續更新
+  const request = () => requestFetch(url, { query }) as Promise<T>;
 
   const { data, status } = useAsyncData(
     `${url}:${JSON.stringify(query)}`,

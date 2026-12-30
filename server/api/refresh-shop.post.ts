@@ -31,6 +31,7 @@ async function refreshShop(event: H3Event) {
         p_data: result.shop,
       });
       if (error) throw dbError(error);
+      await markShopChanged(event, shop.id);
       return { status: "updated" };
     }
     case "closed":
@@ -42,6 +43,7 @@ async function refreshShop(event: H3Event) {
         },
       );
       if (error) throw dbError(error);
+      await markShopChanged(event, shop.id);
       return { status: data as string };
     }
     // 維護、被擋、改版：不動資料，1 天後重試

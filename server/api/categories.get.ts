@@ -31,10 +31,6 @@ export default defineEventHandler(async (event) => {
   const images = await cachedRead(event, "categories", 3600, () =>
     loadCategoryImages(event),
   );
-  setHeader(
-    event,
-    "Cache-Control",
-    "public, max-age=3600, stale-while-revalidate=60",
-  );
+  setHeader(event, "Cache-Control", "public, max-age=300");
   return images;
 });

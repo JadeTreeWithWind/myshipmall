@@ -4,6 +4,7 @@ import { PRICE_OPTIONS, SEARCH_DESC, SORT_OPTIONS } from "~/constants/text";
 
 // 常量宣告
 const config = useRuntimeConfig();
+const requestFetch = useRequestFetch(); // SSR 時快取才能在回應後繼續更新
 
 const SCROLL_CACHE_KEY = "search-scroll-state";
 
@@ -86,7 +87,7 @@ const {
 } = usePagedList<ProductCardData>(
   "search",
   (offset) =>
-    $fetch<ProductCardData[]>("/api/products/search", {
+    requestFetch<ProductCardData[]>("/api/products/search", {
       query: { ...apiQuery.value, offset },
     }),
   { watch: [filterKey], initial: cache },
