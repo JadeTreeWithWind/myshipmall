@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as product from "../shared/utils/product.ts";
-import { createMemoryCache } from "../server/utils/memoryCache.ts";
+import {
+  cachedRead,
+  dropCached,
+  shopProductsCacheKey,
+} from "../server/utils/sharedCache.ts";
+import { fakeCaches } from "./fakeCaches.ts";
 import {
   PRODUCT_CARD_COLUMNS,
   toProductCard,
@@ -53,14 +58,15 @@ const fakeClient = () => ({
 });
 
 // Nuxt 會自動匯入這些；測試裡沒有 Nuxt，要自己放上去
-Object.assign(globalThis, product, {
+Object.assign(globalThis, product, fakeCaches(), {
   PRODUCT_CARD_COLUMNS,
   toProductCard,
   requireUuid,
   toInt,
   toSearchKeyword,
   serviceClient: fakeClient,
-  createMemoryCache,
+  cachedRead,
+  shopProductsCacheKey,
   defineEventHandler: (handler: unknown) => handler,
   getQuery: (event: unknown) => event,
   setHeader: () => {},
@@ -83,23 +89,30 @@ test("商城列表：不會拿到全站或別家商城的快取", async () => {
   assert.equal(queries.length, 0, "全站第一頁要用快取");
 });
 
-test("首頁貨架（10 筆）也用快取，和 20 筆的分開；超過一頁不快取", async () => {
+test("首頁貨架（10 筆）也用快取，和 20 筆的分開", async () => {
   await search({ limit: "10" });
   await search({ limit: "10" });
   assert.equal(queries.length, 0);
   await search({ limit: "11" });
   assert.ok(queries.length > 0, "筆數不同不能共用");
-  await search({ limit: "50" });
-  await search({ limit: "50" });
-  assert.ok(queries.length > 0);
 });
 
-test("關鍵字和後面的頁數：每次都重新查", async () => {
-  for (const query of [{ q: "蛋糕" }, { offset: "20" }]) {
-    await search(query);
+test("關鍵字和後面的頁數：各存各的，第二次不用查", async () => {
+  for (const query of [{ q: "蛋糕" }, { q: "茶" }, { offset: "40" }]) {
     await search(query);
     assert.ok(queries.length > 0, JSON.stringify(query));
+    await search(query);
+    assert.equal(queries.length, 0, JSON.stringify(query));
   }
+});
+
+test("重新匯入後，商城頁第一頁會重新查", async () => {
+  await search({ shop: SHOP_A });
+  await search({ shop: SHOP_A });
+  assert.equal(queries.length, 0);
+  await dropCached({} as never, [shopProductsCacheKey(SHOP_A, "popular")]);
+  await search({ shop: SHOP_A });
+  assert.ok(queries.length > 0);
 });
 
 test("只列上架商品，排序固定，每頁筆數一致", async () => {
@@ -112,9 +125,9 @@ test("只列上架商品，排序固定，每頁筆數一致", async () => {
 });
 
 test("贈品和包材費只出現在商城頁", async () => {
-  await search({ offset: "20" });
+  await search({ offset: "60" });
   assert.ok(queries[0]?.includes("neq:category,addon"));
-  await search({ shop: SHOP_A });
+  await search({ shop: SHOP_A, offset: "60" });
   assert.ok(!queries[0]?.includes("neq:category,addon"));
 });
 

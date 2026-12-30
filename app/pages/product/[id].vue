@@ -1,12 +1,4 @@
 <script setup lang="ts">
-// 類型定義
-interface ShopRef {
-  id: string;
-  name: string;
-  shop_url: string;
-  updated_at: string;
-}
-
 // 常量宣告
 const route = useRoute();
 const productId = route.params.id as string;
@@ -14,7 +6,6 @@ const config = useRuntimeConfig();
 const productUrl = `${config.public.siteUrl}${route.path}`;
 
 // 響應式狀態/變數
-const supabase = useSupabase();
 const { sanitize } = useSanitize();
 
 const {
@@ -22,20 +13,9 @@ const {
   error: productError,
   pending,
   refresh,
-} = useRecord(`product-${productId}`, () =>
-  supabase
-    .from("products")
-    .select(
-      `
-      id, name, description, main_image, min_price, max_price, click_count,
-      shops!inner(id, name, shop_url, updated_at),
-      product_specs(id, name, price, sale_price),
-      product_images(id, url, ordering)
-    `,
-    )
-    .eq("id", productId)
-    .eq("status", PRODUCT_STATUS.ACTIVE)
-    .maybeSingle(),
+} = useRecord<ProductDetail>(
+  `product-${productId}`,
+  `/api/products/${encodeURIComponent(productId)}`,
 );
 
 const activeImageIdx = ref(0);
@@ -74,9 +54,7 @@ const visibleSpecs = computed(() =>
   specsExpanded.value ? specs.value : specs.value.slice(0, MAX_COLLAPSED_SPECS),
 );
 
-const shop = computed(
-  () => (product.value?.shops as unknown as ShopRef) ?? null,
-);
+const shop = computed(() => product.value?.shop ?? null);
 
 // 由 ReviewList 載入；給搜尋結果顯示星等，沒有評論就不能寫
 const { data: reviewSummary } = useNuxtData<{ count: number; average: number }>(
@@ -542,7 +520,11 @@ useHead({
           class="mb-8"
           @submitted="reviewListRef?.refresh()"
         />
-        <ReviewList ref="reviewListRef" :product-id="productId" />
+        <ReviewList
+          ref="reviewListRef"
+          :product-id="productId"
+          :has-reviews="!!product.review_count"
+        />
       </div>
     </template>
   </div>

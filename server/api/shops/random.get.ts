@@ -1,8 +1,5 @@
 import type { H3Event } from "h3";
 
-// 候選清單快取 10 分鐘，每次請求只重新抽選
-const cached = createMemoryCache<ShopCardData[]>(600);
-
 async function loadPool(event: H3Event): Promise<ShopCardData[]> {
   // ponytail: 一次讀全部賣場（目前約 300 家，PostgREST 上限 1000）；破千時改由 DB function 抽選
   const { data, error } = await serviceClient(event)
@@ -36,7 +33,10 @@ async function loadPool(event: H3Event): Promise<ShopCardData[]> {
 
 export default defineEventHandler(async (event) => {
   const count = toInt(getQuery(event).count, 6, 1, 20);
-  const pool = await cached("all", () => loadPool(event));
+  // 候選清單存 1 小時，每次請求只重新抽選
+  const pool = await cachedRead(event, "random-shops", 3600, () =>
+    loadPool(event),
+  );
   setHeader(event, "Cache-Control", "no-store");
   return pickRandom(pool, count);
 });

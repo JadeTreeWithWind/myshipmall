@@ -4,7 +4,6 @@ import type { H3Event } from "h3";
 type CategoryImages = Record<string, string[]>;
 
 const IMAGES_PER_CATEGORY = 3;
-const cached = createMemoryCache<CategoryImages>(600);
 
 async function loadCategoryImages(event: H3Event): Promise<CategoryImages> {
   const supabase = serviceClient(event);
@@ -29,11 +28,13 @@ async function loadCategoryImages(event: H3Event): Promise<CategoryImages> {
 
 export default defineEventHandler(async (event) => {
   // 先查完再設標頭：失敗的回應不能讓瀏覽器存起來
-  const images = await cached("all", () => loadCategoryImages(event));
+  const images = await cachedRead(event, "categories", 3600, () =>
+    loadCategoryImages(event),
+  );
   setHeader(
     event,
     "Cache-Control",
-    "public, max-age=600, stale-while-revalidate=60",
+    "public, max-age=3600, stale-while-revalidate=60",
   );
   return images;
 });
